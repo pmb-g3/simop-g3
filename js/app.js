@@ -287,15 +287,31 @@ function camLive() {
     camLiveStart();
   });
 }
-const CAMR = { x: 0, y: 9.8, on: false };
-function camRotOn() { if (CAMR.on) return; CAMR.on = true; addEventListener('devicemotion', camRotEv); }
-function camRotOff() { CAMR.on = false; removeEventListener('devicemotion', camRotEv); }
-function camRotEv(e) { const g = e.accelerationIncludingGravity; if (g && g.x !== null) { CAMR.x = CAMR.x * 0.6 + g.x * 0.4; CAMR.y = CAMR.y * 0.6 + g.y * 0.4; } }
+const CAMR = { deg: 0, on: false };
+function camRotOn() {
+  if (CAMR.on) return; CAMR.on = true; CAMR.deg = 0;
+  addEventListener('devicemotion', camRotEv); addEventListener('deviceorientation', camRotOri);
+  try { if (window.DeviceMotionEvent && DeviceMotionEvent.requestPermission) DeviceMotionEvent.requestPermission().catch(() => { }); } catch (e) { }
+}
+function camRotOff() { CAMR.on = false; removeEventListener('devicemotion', camRotEv); removeEventListener('deviceorientation', camRotOri); }
+function camRotSet(d) {
+  if (d === null || d === CAMR.deg) return; CAMR.deg = d;
+  const el = $('#camv'); if (el) el.style.setProperty('--camrot', (-d) + 'deg');
+}
+function camRotEv(e) {
+  const g = e.accelerationIncludingGravity; if (!g || g.x === null || g.x === undefined) return;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), x = ios ? -g.x : g.x, y = ios ? -g.y : g.y;
+  if (Math.abs(x) > 6 && Math.abs(x) > Math.abs(y) + 2) camRotSet(x > 0 ? -90 : 90);
+  else if (Math.abs(y) > 6 && Math.abs(y) > Math.abs(x) + 2) camRotSet(0);
+}
+function camRotOri(e) {
+  if (e.gamma === null || e.beta === null) return;
+  if (Math.abs(e.beta) < 50 && Math.abs(e.gamma) > 55) camRotSet(e.gamma < 0 ? -90 : 90);
+  else if (Math.abs(e.beta) > 55) camRotSet(0);
+}
 function camRotDeg() {
   if (window.matchMedia && matchMedia('(orientation: landscape)').matches) return 0;
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), x = ios ? -CAMR.x : CAMR.x, y = ios ? -CAMR.y : CAMR.y;
-  if (Math.abs(x) < 4.5 || Math.abs(x) < Math.abs(y) + 1.5) return 0;
-  return x > 0 ? -90 : 90;
+  return CAMR.deg;
 }
 async function camLiveStart() {
   camRotOn();

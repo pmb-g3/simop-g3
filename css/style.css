@@ -1527,3 +1527,4 @@ body.auth-mode .page{background:transparent;border:0;box-shadow:none;border-radi
 @media (max-width:575.98px){.ps-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem;padding:.5rem}.ps-bar b{grid-column:1 / -1;font-size:13px}.ps-bar .grow{display:none}.ps-bar .btn-x{justify-content:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ps-bar button:first-of-type{grid-column:span 2}}
 @media (max-width:767.98px){.ps-bar{bottom:calc(88px + var(--safe-b,0px))}}
 @media (max-width:767.98px){.ph-acts{grid-template-columns:repeat(2,minmax(0,1fr))}.ph-acts .btn-x{white-space:normal;line-height:1.2;text-align:center}}
+.camv .camv-ib i,.camv .camv-side{transform:rotate(var(--camrot,0deg));transition:transform .3s cubic-bezier(.2,.8,.2,1)}
