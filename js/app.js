@@ -287,7 +287,18 @@ function camLive() {
     camLiveStart();
   });
 }
+const CAMR = { x: 0, y: 9.8, on: false };
+function camRotOn() { if (CAMR.on) return; CAMR.on = true; addEventListener('devicemotion', camRotEv); }
+function camRotOff() { CAMR.on = false; removeEventListener('devicemotion', camRotEv); }
+function camRotEv(e) { const g = e.accelerationIncludingGravity; if (g && g.x !== null) { CAMR.x = CAMR.x * 0.6 + g.x * 0.4; CAMR.y = CAMR.y * 0.6 + g.y * 0.4; } }
+function camRotDeg() {
+  if (window.matchMedia && matchMedia('(orientation: landscape)').matches) return 0;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), x = ios ? -CAMR.x : CAMR.x, y = ios ? -CAMR.y : CAMR.y;
+  if (Math.abs(x) < 4.5 || Math.abs(x) < Math.abs(y) + 1.5) return 0;
+  return x > 0 ? -90 : 90;
+}
 async function camLiveStart() {
+  camRotOn();
   const el = $('#camv'); if (!el) return;
   if (CAMV.st) { CAMV.st.getTracks().forEach(t => t.stop()); CAMV.st = null; }
   const v = $('video', el), shot = $('[data-cv="shot"]', el), msg = $('.camv-msg', el), wait = $('.camv-wait', el);
@@ -315,6 +326,7 @@ async function camLiveStart() {
   }
 }
 function camLiveClose(f) {
+  camRotOff();
   if (CAMV.st) { CAMV.st.getTracks().forEach(t => t.stop()); CAMV.st = null; }
   const el = $('#camv'); if (el) el.remove();
   if (!$('#vw')) document.body.classList.remove('vw-open');
@@ -333,8 +345,10 @@ async function camLiveClick(e) {
   if (k === 'shot') {
     const v = $('#camv video'); if (!v || !v.videoWidth) return;
     b.disabled = true;
-    const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
-    const g = c.getContext('2d'); if (CAMV.face === 'user') { g.translate(c.width, 0); g.scale(-1, 1); } g.drawImage(v, 0, 0);
+    const c0 = document.createElement('canvas'); c0.width = v.videoWidth; c0.height = v.videoHeight;
+    const g0 = c0.getContext('2d'); if (CAMV.face === 'user') { g0.translate(c0.width, 0); g0.scale(-1, 1); } g0.drawImage(v, 0, 0);
+    const deg = camRotDeg(); let c = c0;
+    if (deg) { c = document.createElement('canvas'); c.width = c0.height; c.height = c0.width; const g = c.getContext('2d'); g.translate(c.width / 2, c.height / 2); g.rotate(deg * Math.PI / 180); g.drawImage(c0, -c0.width / 2, -c0.height / 2); }
     $('#camv').classList.add('flash');
     c.toBlob(bl => { camLiveClose(bl ? new File([bl], 'foto.jpg', { type: 'image/jpeg' }) : null); }, 'image/jpeg', 0.92);
   }
