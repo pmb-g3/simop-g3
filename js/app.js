@@ -806,7 +806,7 @@ function bootHtml() {
   const arcs = [1, 2, 3, 4, 5, 6].map(i => `<span class="arc a${i}"></span>`).join('');
   return `<div class="boot" role="status" aria-live="polite" aria-label="Memuat aplikasi"><div class="boot-stage">${arcs}<div class="boot-logo">${logoImg()}</div></div></div>`;
 }
-const NEED_BUILD = 202611251;
+const NEED_BUILD = 202612051;
 function buildCheck(cfg) {
   const n9 = x => Number(String(x || 0).replace(/\D/g, '').padEnd(9, '0').slice(0, 9));
   const b = n9(cfg && cfg.build), old = $('#buildWarn');
@@ -1713,15 +1713,15 @@ PAGES.program = async function () {
   S.prog = { rows: r.rows, sub: r.sub, minggu: r.minggu, urut: r.urutSub || [] }; S.progKey = S.progKey || 'ini'; S.progBag = S.progBag || 'Semua';
   const bagBtn = b => `<button type="button" class="${S.progBag === b ? 'on' : ''}" data-pbag="${b}" onclick="progBagSet('${b}')">${b === 'Semua' ? 'Semua bagian' : E(b)}</button>`;
   return {
-    html: `<div class="page-head"><div><h1>Program kerja</h1><p>Papan per sub-bagian: <b>Program Kerja \u2192 Proses \u2192 Hasil Usaha</b>. Seret kartu untuk memindah (di HP: tekan lama kartunya). Ikon kamera menunjukkan kelengkapan foto Before \u00B7 During \u00B7 After.</p></div><div class="row-f gap1 wrap ph-acts"><button class="btn-x btn-o" onclick="subManage()"><i class="bi bi-diagram-3"></i> Kelola sub-bagian</button><button class="btn-x btn-o" onclick="importOpen('program')"><i class="bi bi-file-earmark-spreadsheet"></i> Impor Excel</button><button class="btn-x btn-g" onclick="lapOpen()"><i class="bi bi-file-earmark-word"></i> Export Docs mingguan</button><button class="btn-x btn-p" onclick="programForm()"><i class="bi bi-plus-lg"></i> Tambah program</button></div></div>
+    html: `<div class="page-head"><div><h1>Program kerja</h1><p>Papan per sub-bagian: <b>Program Kerja \u2192 Proses \u2192 Hasil Usaha</b>. Seret kartu untuk memindah (di HP: tekan lama kartunya). Ikon kamera menunjukkan kelengkapan foto Before \u00B7 During \u00B7 After.</p></div><div class="row-f gap1 wrap ph-acts"><button class="btn-x btn-o" onclick="subManage()"><i class="bi bi-diagram-3"></i> Kelola sub-bagian</button><button class="btn-x btn-o" onclick="importOpen('program')"><i class="bi bi-file-earmark-spreadsheet"></i> Impor Excel</button><button class="btn-x btn-o" onclick="lembarOpen()"><i class="bi bi-scissors"></i> Cetak lembar program</button><button class="btn-x btn-g" onclick="lapOpen()"><i class="bi bi-file-earmark-word"></i> Export Docs mingguan</button><button class="btn-x btn-p" onclick="programForm()"><i class="bi bi-plus-lg"></i> Tambah program</button></div></div>
     <section class="card-x"><div class="kb-tools">
       <div class="seg-b" role="group" aria-label="Pilih bagian">${['Semua', 'Tambal Sulam', 'Proyek'].map(bagBtn).join('')}</div>
       <div class="search"><i class="bi bi-search"></i><input class="inp" id="progQ" type="search" placeholder="Cari program, lokasi, pekerja\u2026" aria-label="Cari program" oninput="clearTimeout(S.progT);S.progT=setTimeout(paintPrograms,180)"></div>
       <select class="inp" id="progSub" style="width:auto;max-width:240px" onchange="S.progSub=this.value;paintPrograms()" aria-label="Filter sub-bagian"><option value="">Semua sub-bagian</option></select>
       <select class="inp" id="progK" style="width:auto" onchange="S.progKey=this.value;paintPrograms()" aria-label="Filter periode">${[['ini', 'Minggu ini'], ['lalu', 'Minggu lalu'], ['bulan', 'Bulan ini'], ['semua', 'Semua'], ['rentang', 'Pilih tanggal\u2026']].map(o => `<option value="${o[0]}"${S.progKey === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select>
       <span id="progRg" class="row-f gap1 wrap"${S.progKey === 'rentang' ? '' : ' hidden'}><input type="date" class="inp" style="width:auto" id="progFrom" value="${E(S.progFrom || '')}" onchange="S.progFrom=this.value;paintPrograms()" aria-label="Dari tanggal"><span class="muted">s.d.</span><input type="date" class="inp" style="width:auto" id="progTo" value="${E(S.progTo || '')}" onchange="S.progTo=this.value;paintPrograms()" aria-label="Sampai tanggal"></span>
-      <span class="grow"></span><button type="button" class="btn-x btn-o btn-sm" onclick="kbAll(true)"><i class="bi bi-arrows-expand"></i><span class="hide-xs"> Buka semua</span></button><button type="button" class="btn-x btn-o btn-sm" onclick="kbAll(false)"><i class="bi bi-arrows-collapse"></i><span class="hide-xs"> Tutup semua</span></button>
-    </div><p class="help" style="margin:-.4rem 0 1rem">Periode: Program Kerja &amp; Proses tampil selama belum selesai; Hasil Usaha tampil bila selesai pada periode yang dipilih.</p><div id="progList"></div></section>`,
+      <span class="grow"></span><button type="button" id="psBtn" class="btn-x btn-${S.psel ? 'p' : 'o'} btn-sm" onclick="psToggleMode(!S.psel)">${S.psel ? '<i class="bi bi-x-lg"></i> Selesai memilih' : '<i class="bi bi-check2-square"></i> Pilih banyak'}</button><button type="button" class="btn-x btn-o btn-sm" onclick="arsipOpen()"><i class="bi bi-archive"></i><span class="hide-xs"> Arsip</span></button><button type="button" class="btn-x btn-o btn-sm" onclick="kbAll(true)"><i class="bi bi-arrows-expand"></i><span class="hide-xs"> Buka semua</span></button><button type="button" class="btn-x btn-o btn-sm" onclick="kbAll(false)"><i class="bi bi-arrows-collapse"></i><span class="hide-xs"> Tutup semua</span></button>
+    </div><p class="help" style="margin:-.4rem 0 1rem">Periode: Program Kerja &amp; Proses tampil selama belum selesai; Hasil Usaha tampil bila selesai pada periode yang dipilih.</p><div id="progList"></div><div id="psBar" class="ps-bar" hidden role="toolbar" aria-label="Aksi program terpilih"></div></section>`,
     init: () => { paintPrograms(); kbBind($('#progList')); }
   };
 };
@@ -1746,7 +1746,7 @@ function kbCard(p) {
   const info = [p.PenanggungJawab, p.Durasi].filter(Boolean).join(' \u00B7 ');
   const tg = p.Status === 'Selesai' && p.TglRealisasi ? 'Selesai ' + fdShort(p.TglRealisasi) : fdShort(p.Tanggal);
   const tip = n === 0 ? 'Belum ada foto' : n === 3 ? 'Foto lengkap: Before, During, After' : 'Foto sebagian: ' + n + ' dari 3';
-  return `<article class="kb-card${tmp ? ' saving' : ''}" data-id="${E(p.ID)}" tabindex="0" aria-label="${E(p.Uraian || p.SubBagian)}"><div class="kb-t">${E(p.Uraian || p.SubBagian || '-')}</div>${info ? `<div class="kb-m">${E(info)}</div>` : ''}<div class="kb-f"><span class="kb-date">${E(tg)}</span>${tmp ? '' : `<button type="button" class="kb-ic ${fc}${up ? ' up' : ''}" data-kfoto title="${E(tip)}" aria-label="${E(tip)}"><i class="bi ${ic}"></i><b>${n}/3</b></button>${isStaff() ? `<button type="button" class="kb-ic" data-kedit title="Ubah program" aria-label="Ubah program"><i class="bi bi-pencil"></i></button><button type="button" class="kb-ic del" data-kdel title="Hapus program" aria-label="Hapus program"><i class="bi bi-trash"></i></button>` : ''}`}</div></article>`;
+  return `<article class="kb-card${tmp ? ' saving' : ''}${S.psel && S.psel.ids[p.ID] ? ' sel' : ''}" data-id="${E(p.ID)}" tabindex="0" aria-label="${E(p.Uraian || p.SubBagian)}"><span class="kb-chk" aria-hidden="true"><i class="bi bi-check-lg"></i></span><div class="kb-t">${E(p.Uraian || p.SubBagian || '-')}</div>${info ? `<div class="kb-m">${E(info)}</div>` : ''}<div class="kb-f"><span class="kb-date">${E(tg)}</span>${tmp ? '' : `<button type="button" class="kb-ic ${fc}${up ? ' up' : ''}" data-kfoto title="${E(tip)}" aria-label="${E(tip)}"><i class="bi ${ic}"></i><b>${n}/3</b></button>${isStaff() ? `<button type="button" class="kb-ic" data-kedit title="Ubah program" aria-label="Ubah program"><i class="bi bi-pencil"></i></button><button type="button" class="kb-ic del" data-kdel title="Hapus program" aria-label="Hapus program"><i class="bi bi-trash"></i></button>` : ''}`}</div></article>`;
 }
 function kbColHtml(c, list) {
   const sorted = list.slice().sort((a, b) => c[0] === 'Selesai' ? String(b.TglRealisasi || b.Tanggal).localeCompare(String(a.TglRealisasi || a.Tanggal)) : String(b.Tanggal).localeCompare(String(a.Tanggal)));
@@ -1758,6 +1758,7 @@ function kbGrpHtml(b, k, list, autoOpen) {
   const foto = list.reduce((a, p) => a + FT.filter(f => p['Foto' + f[0]]).length, 0);
   const tab = (S.kbTab || {})[id] || (cnt.Berjalan ? 'Berjalan' : cnt.Direncanakan ? 'Direncanakan' : 'Selesai');
   return `<div class="kb-grp${open ? '' : ' col'}" data-g="${E(id)}"><button type="button" class="kb-gh" data-gtog aria-expanded="${open ? 'true' : 'false'}"><i class="bi bi-chevron-down"></i><b>${E(k || '(Tanpa sub-bagian)')}</b><span class="kb-cnt"><span>${cnt.Direncanakan} program</span><span class="c1">${cnt.Berjalan} proses</span><span class="c2">${cnt.Selesai} hasil</span><span class="cf" title="Foto terisi dari ${list.length * 3}"><i class="bi bi-camera"></i> ${foto}/${list.length * 3}</span></span></button>
+    ${S.psel ? `<div class="kb-gsel"><button type="button" class="btn-x btn-o btn-sm" data-gsel><i class="bi bi-check2-all"></i> Pilih semua di ${E(k || 'sub-bagian ini')}</button></div>` : ''}
     <div class="kb-tabs" role="tablist" aria-label="Kolom">${KOL.map(c => `<button type="button" role="tab" aria-selected="${tab === c[0]}" class="${tab === c[0] ? 'on' : ''}" data-col="${c[0]}" data-ktab="${c[0]}"><b>${cnt[c[0]]}</b>${c[1]}</button>`).join('')}</div>
     <div class="kb-board" data-tab="${tab}">${KOL.map(c => kbColHtml(c, list.filter(p => (p.Status || 'Direncanakan') === c[0]))).join('')}</div></div>`;
 }
@@ -1777,6 +1778,7 @@ function paintPrograms() {
     return `<div class="kb-bag"><div class="kb-bag-h ${b === 'Proyek' ? 'pr' : ''}"><div><b>${E(b.toUpperCase())}</b><small>${E(rg.label)}</small></div><div class="row-f gap1 wrap"><span class="pill">${rows.length} program</span>${isStaff() ? `<button type="button" class="btn-x btn-sm" onclick="programForm(null,{Bagian:'${b}'})"><i class="bi bi-plus-lg"></i> Tambah</button>` : ''}</div></div>${keys.length ? keys.map(k => kbGrpHtml(b, k, groups[k], auto || groups[k].some(p => p.ID === focus))).join('') : emptyBox('Belum ada program ' + b + ' pada filter ini', isStaff() ? 'Klik "Tambah program" untuk membuat yang pertama.' : '')}</div>`;
   }).join('');
   el.innerHTML = html || emptyBox('Tidak ada program pada filter ini');
+  psPaint();
   if (focus) { S.progFocus = ''; const c = el.querySelector(`.kb-card[data-id="${CSS.escape(focus)}"]`); if (c) { const g = c.closest('.kb-grp'), bd = c.closest('.kb-board'), col = c.closest('.kb-col'); if (bd && col) { bd.dataset.tab = col.dataset.col; } c.classList.add('flash'); setTimeout(() => c.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60); } }
 }
 function kbAll(open) {
@@ -1793,6 +1795,12 @@ function kbBind(root) {
     if (gt) { const g = gt.closest('.kb-grp'); g.classList.toggle('col'); const op = !g.classList.contains('col'); (S.progOpen = S.progOpen || {})[g.dataset.g] = op; gt.setAttribute('aria-expanded', op ? 'true' : 'false'); return; }
     const tb = t.closest('[data-ktab]');
     if (tb) { const g = tb.closest('.kb-grp'); (S.kbTab = S.kbTab || {})[g.dataset.g] = tb.dataset.ktab; g.querySelector('.kb-board').dataset.tab = tb.dataset.ktab; $$('[data-ktab]', g).forEach(x => { const on = x === tb; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); }); return; }
+    if (S.psel) {
+      const gs = t.closest('[data-gsel]');
+      if (gs) { const cs = $$('.kb-card', gs.closest('.kb-grp')).filter(c => c.dataset.id.indexOf('tmp_') < 0), all = cs.every(c => S.psel.ids[c.dataset.id]); cs.forEach(c => psFlip(c.dataset.id, !all)); return psCardSync(); }
+      const cd = t.closest('.kb-card'); if (cd && cd.dataset.id.indexOf('tmp_') < 0) { psFlip(cd.dataset.id); return psCardSync(); }
+      if (t.closest('[data-kadd]')) return;
+    }
     if (t.closest('[data-kadd]')) return kbNew(t.closest('.kb-col'));
     if (t.closest('[data-kncancel]')) return kbNewClose(t.closest('.kb-col'));
     if (t.closest('[data-knsave]')) return kbNewSave(t.closest('.kb-col'));
@@ -1803,7 +1811,7 @@ function kbBind(root) {
     if (t.closest('[data-kedit]')) return programEdit(id);
     if (t.closest('[data-kdel]')) return programDel(id);
   });
-  root.addEventListener('dblclick', e => { const c = e.target.closest('.kb-card'); if (c && !e.target.closest('button') && c.dataset.id.indexOf('tmp_') < 0) viewerProg(c.dataset.id); });
+  root.addEventListener('dblclick', e => { if (S.psel) return; const c = e.target.closest('.kb-card'); if (c && !e.target.closest('button') && c.dataset.id.indexOf('tmp_') < 0) viewerProg(c.dataset.id); });
   root.addEventListener('keydown', e => {
     const ta = e.target.closest('.kb-new textarea');
     if (ta) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); kbNewSave(ta.closest('.kb-col')); } else if (e.key === 'Escape') kbNewClose(ta.closest('.kb-col')); return; }
@@ -1825,7 +1833,7 @@ function kbTrash(show) {
   el.classList.toggle('show', !!show); el.classList.remove('over');
 }
 function kbDown(e) {
-  if (!isStaff() || e.button !== 0) return;
+  if (!isStaff() || e.button !== 0 || S.psel) return;
   const card = e.target.closest('.kb-card');
   if (!card || e.target.closest('button,textarea,input,a') || card.dataset.id.indexOf('tmp_') === 0) return;
   const touch = e.pointerType !== 'mouse', sx = e.clientX, sy = e.clientY;
@@ -1997,8 +2005,7 @@ function viewerOpen(imgs, i, opt) {
   if (!el) {
     el = document.createElement('div'); el.id = 'vw'; el.className = 'vw'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'vwT');
     el.addEventListener('click', vwClick); el.addEventListener('keydown', vwKey);
-    el.addEventListener('pointerdown', e => { const st = e.target.closest('.vw-stage'); VW.sw = st ? { x: e.clientX, y: e.clientY } : null; });
-    el.addEventListener('pointerup', e => { if (!VW.sw) return; const dx = e.clientX - VW.sw.x, dy = e.clientY - VW.sw.y; VW.sw = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) vwGo(VW.i + (dx < 0 ? 1 : -1)); });
+    el.addEventListener('pointerdown', vwSwDown);
     document.body.appendChild(el);
   }
   document.body.classList.add('vw-open');
@@ -2006,7 +2013,73 @@ function viewerOpen(imgs, i, opt) {
   const x = el.querySelector('[data-vx]'); if (x) x.focus();
 }
 function viewerClose() { const el = $('#vw'); if (el) el.remove(); document.body.classList.remove('vw-open'); const b = VW.back; VW.imgs = []; if (b && b.focus && document.body.contains(b)) b.focus(); }
-function vwGo(i) { const n = VW.imgs.length; if (!n) return; VW.i = (i + n) % n; vwRender(); }
+function vwGo(i, dx) {
+  const n = VW.imgs.length; if (!n) return;
+  const j = (i + n) % n; if (j === VW.i && dx === undefined) return;
+  const dir = i > VW.i ? 1 : -1; VW.i = j;
+  if (!vwSlide(dir, dx || 0)) vwRender();
+}
+const vwReduce = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Geser jari: foto ikut jari, lalu meluncur ke foto berikutnya. Bingkai penampil tidak digambar ulang. */
+function vwSwDown(e) {
+  const st = e.target.closest('.vw-stage'); if (!st || e.button > 0 || e.target.closest('button') || VW.imgs.length < 2) return;
+  const sl = st.querySelector('.vw-sl'); if (!sl) return;
+  const sx = e.clientX, sy = e.clientY, w = st.clientWidth || 1; let on = null, dx = 0;
+  const mv = ev => {
+    dx = ev.clientX - sx; const dy = ev.clientY - sy;
+    if (on === null) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; on = Math.abs(dx) > Math.abs(dy); if (on) { sl.style.transition = 'none'; try { st.setPointerCapture(ev.pointerId); } catch (x) { } } }
+    if (!on) return;
+    ev.preventDefault();
+    sl.style.transform = 'translateX(' + dx + 'px)';
+  };
+  const up = () => {
+    removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+    if (!on) return;
+    if (Math.abs(dx) > Math.min(80, w * 0.18)) vwGo(VW.i + (dx < 0 ? 1 : -1), dx);
+    else { sl.style.transition = ''; sl.style.transform = ''; }
+  };
+  addEventListener('pointermove', mv, { passive: false }); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+}
+function vwSlideHtml(it, can) {
+  const pend = it.pending;
+  return it.url || pend
+    ? `<img alt="${E(it.title + ' \u2014 ' + (it.slot || ''))}" draggable="false" ${pend ? `src="${pend}"` : AppState.full[it.url] ? `src="${AppState.full[it.url]}"` : AppState.img[it.th || it.url] ? `src="${AppState.img[it.th || it.url]}"` : ''}><span class="vg"></span>${pend ? '<span class="vw-spin pill pill-info"><span class="spin-sm"></span> Mengunggah\u2026</span>' : ''}`
+    : `<div class="vw-none"><i class="bi bi-camera"></i><b>Foto ${E(it.slot)} belum ada</b>${can ? `<div class="row-f gap1 wrap" style="justify-content:center"><button type="button" class="btn-x btn-p btn-sm" data-vup="cam"><i class="bi bi-camera-fill"></i> Kamera</button><button type="button" class="btn-x btn-o btn-sm" data-vup="file"><i class="bi bi-image"></i> Pilih dari galeri</button></div>` : ''}</div>`;
+}
+function vwActs(it, o) {
+  const can = !!o.canEdit && isStaff(), pend = it.pending, acts = [];
+  if (it.url && !pend) acts.push(`<button type="button" class="btn-x btn-o btn-sm" data-vdl><i class="bi bi-download"></i> Unduh</button>`);
+  if (can && it.url && !pend) acts.push(`<button type="button" class="btn-x btn-o btn-sm" data-vup="cam"><i class="bi bi-camera"></i> Ganti</button><button type="button" class="btn-x btn-o btn-sm" data-vup="file" aria-label="Ganti dari galeri"><i class="bi bi-image"></i></button><button type="button" class="btn-x btn-d btn-sm" data-vdel><i class="bi bi-trash"></i> Hapus</button>`);
+  if (o.dock && it.pid && isStaff()) acts.push(`<button type="button" class="btn-x btn-o btn-sm" data-vprog><i class="bi bi-kanban"></i> Lihat programnya</button>`);
+  return acts.join('');
+}
+/** Ganti foto dengan animasi geser: hanya isi panggung, keterangan, nomor & thumbnail yang diperbarui. */
+function vwSlide(dir, dx) {
+  const el = $('#vw'), st = el && el.querySelector('.vw-stage'), old = st && st.querySelector('.vw-sl');
+  const it = VW.imgs[VW.i], o = VW.opt, p2 = x => ('0' + x).slice(-2);
+  if (!old || !it) return false;
+  const nw = document.createElement('div'); nw.className = 'vw-sl'; nw.innerHTML = vwSlideHtml(it, !!o.canEdit && isStaff());
+  old.removeAttribute('id'); const oi = old.querySelector('img'); if (oi) oi.removeAttribute('id');
+  const ni = nw.querySelector('img'); if (ni) ni.id = 'vwImg';
+  st.insertBefore(nw, old.nextSibling);
+  const ct = el.querySelector('.vw-ct'); if (ct) ct.innerHTML = p2(VW.i + 1) + '<span> / ' + p2(VW.imgs.length) + '</span>';
+  const loc = el.querySelector('.vw-loc'); if (loc) loc.innerHTML = (it.slot ? `<span class="pill">${E(it.slot)}</span>` : '') + `<span>${E(o.title ? (it.loc || '') : (it.sub || ''))}</span>`;
+  const cap = el.querySelector('.vw-cap'); if (cap) cap.innerHTML = `<h3>${E(it.slot ? it.slot + ' \u00B7 ' + it.title : it.title)}</h3><div class="acts">${vwActs(it, o)}</div>`;
+  const ft = el.querySelector('.vw-f span:last-child'); if (ft) ft.textContent = it.meta || '';
+  if (!o.title) { const h = el.querySelector('#vwT'), sb = el.querySelector('.vw-h p'); if (h) h.textContent = it.title || ''; if (sb) sb.textContent = it.sub || ''; }
+  $$('#vw .vw-th [data-vi]').forEach(b => { const on = Number(b.dataset.vi) === VW.i; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: vwReduce() ? 'auto' : 'smooth' }); });
+  $$('#vw .vw-sl').forEach(x => { if (x !== old && x !== nw) x.remove(); });
+  if (vwReduce()) { old.remove(); vwLoad(); return true; }
+  const w = st.clientWidth || 1;
+  nw.style.transition = 'none'; nw.style.transform = 'translateX(' + (dir * w + dx) + 'px)';
+  old.style.transition = 'none'; old.style.transform = 'translateX(' + dx + 'px)';
+  void nw.offsetWidth;
+  nw.style.transition = old.style.transition = '';
+  nw.style.transform = 'translateX(0)'; old.style.transform = 'translateX(' + (-dir * w) + 'px)';
+  setTimeout(() => old.remove(), 360);
+  vwLoad();
+  return true;
+}
 function vwKey(e) {
   if (e.key === 'Escape') { e.preventDefault(); viewerClose(); }
   else if (e.key === 'ArrowRight') { e.preventDefault(); vwGo(VW.i + 1); }
@@ -2032,17 +2105,11 @@ function vwRender() {
   const el = $('#vw'); if (!el) return;
   const n = VW.imgs.length, it = VW.imgs[VW.i], o = VW.opt, p2 = x => ('0' + x).slice(-2);
   if (!it) return viewerClose();
-  const can = !!o.canEdit && isStaff(), pend = it.pending;
-  const stage = it.url || pend
-    ? `<img id="vwImg" alt="${E(it.title + ' \u2014 ' + (it.slot || ''))}" draggable="false" ${pend ? `src="${pend}"` : AppState.full[it.url] ? `src="${AppState.full[it.url]}"` : AppState.img[it.th || it.url] ? `src="${AppState.img[it.th || it.url]}"` : ''}><span class="vg"></span>${pend ? '<span class="vw-spin pill pill-info"><span class="spin-sm"></span> Mengunggah\u2026</span>' : ''}`
-    : `<div class="vw-none"><i class="bi bi-camera"></i><b>Foto ${E(it.slot)} belum ada</b>${can ? `<div class="row-f gap1 wrap" style="justify-content:center"><button type="button" class="btn-x btn-p btn-sm" data-vup="cam"><i class="bi bi-camera-fill"></i> Kamera</button><button type="button" class="btn-x btn-o btn-sm" data-vup="file"><i class="bi bi-image"></i> Pilih dari galeri</button></div>` : ''}</div>`;
-  const acts = [];
-  if (it.url && !pend) acts.push(`<button type="button" class="btn-x btn-o btn-sm" data-vdl><i class="bi bi-download"></i> Unduh</button>`);
-  if (can && it.url && !pend) acts.push(`<button type="button" class="btn-x btn-o btn-sm" data-vup="cam"><i class="bi bi-camera"></i> Ganti</button><button type="button" class="btn-x btn-o btn-sm" data-vup="file" aria-label="Ganti dari galeri"><i class="bi bi-image"></i></button><button type="button" class="btn-x btn-d btn-sm" data-vdel><i class="bi bi-trash"></i> Hapus</button>`);
-  if (o.dock && it.pid && isStaff()) acts.push(`<button type="button" class="btn-x btn-o btn-sm" data-vprog><i class="bi bi-kanban"></i> Lihat programnya</button>`);
+  el.classList.toggle('vw-tetap', !!el.querySelector('.vw-card'));
+  const stage = `<div class="vw-sl">${vwSlideHtml(it, !!o.canEdit && isStaff()).replace('<img ', '<img id="vwImg" ')}</div>`;
   el.innerHTML = `<div class="vw-card"><div class="vw-h"><div style="min-width:0"><small>${E(o.kicker || 'Dokumentasi foto')}</small><h2 id="vwT">${E(o.title || it.title)}</h2><p>${E(o.sub || it.sub || '')}</p></div><div class="row-f gap1"><span class="vw-ct">${p2(VW.i + 1)}<span> / ${p2(n)}</span></span><button type="button" class="vw-x" data-vx aria-label="Tutup penampil foto"><i class="bi bi-x-lg"></i></button></div></div>
     <div class="vw-stage" role="tabpanel">${stage}<div class="vw-loc">${it.slot ? `<span class="pill">${E(it.slot)}</span>` : ''}<span>${E(o.title ? (it.loc || '') : (it.sub || ''))}</span></div><div class="vw-nav"><button type="button" data-vp aria-label="Foto sebelumnya"${n < 2 ? ' disabled' : ''}><i class="bi bi-chevron-left"></i></button><button type="button" data-vn aria-label="Foto berikutnya"${n < 2 ? ' disabled' : ''}><i class="bi bi-chevron-right"></i></button></div></div>
-    <div class="vw-cap" aria-live="polite"><h3>${E(it.slot ? it.slot + ' \u00B7 ' + it.title : it.title)}</h3><div class="acts">${acts.join('')}</div></div>
+    <div class="vw-cap" aria-live="polite"><h3>${E(it.slot ? it.slot + ' \u00B7 ' + it.title : it.title)}</h3><div class="acts">${vwActs(it, o)}</div></div>
     <div class="vw-th" role="tablist" aria-label="Pilih foto">${VW.imgs.map((x, k) => { const src = x.pending || AppState.img[x.th || x.url] || ''; return `<button type="button" role="tab" aria-selected="${k === VW.i}" class="${k === VW.i ? 'on' : ''}" data-vi="${k}" aria-label="${E((x.slot || '') + ' ' + x.title)}"${src ? '' : ` data-vneed="${k}"`}>${src ? `<img alt="" src="${src}">` : x.url ? '<span class="e"><span class="spin-sm"></span></span>' : '<span class="e"><i class="bi bi-plus-lg"></i></span>'}<span>${p2(k + 1)}${x.slot ? ' ' + x.slot[0] : ''}</span></button>`; }).join('')}</div>
     <div class="vw-f"><span>${E(o.foot || 'Geser foto atau pakai tombol panah untuk berpindah')}</span><span>${E(it.meta || '')}</span></div></div>`;
   vwLoad();
@@ -2247,6 +2314,7 @@ function lapExport(btn) {
 }
 async function subManage() {
   const list = await api('sub.list'); S.subs = list;
+  try { S.subResmi = (await api('pilihan.list')).subTS || []; } catch (e) { S.subResmi = S.subResmi || []; }
   openModal({
     title: 'Kelola sub-bagian', size: 'lg',
     body: `<div class="tools"><button class="btn-x btn-p btn-sm" onclick="subForm()"><i class="bi bi-plus-lg"></i> Tambah sub-bagian</button></div>` + tableHtml('tbSub', [
@@ -2260,7 +2328,7 @@ function subForm(id) {
   const rec = id ? S.subs.find(x => x.ID === id) : null;
   openForm({
     title: rec ? 'Ubah sub-bagian' : 'Tambah sub-bagian', submit: 'Simpan',
-    fields: [{ k: 'Bagian', l: 'Bagian', t: 'select', opts: ['Tambal Sulam', 'Proyek'], req: true }, { k: 'Status', l: 'Status', t: 'select', opts: ['Aktif', 'Nonaktif'] }, { k: 'Nama', l: 'Nama sub-bagian', req: true, full: true }, { k: 'Mandor', l: 'Mandor', full: true }],
+    fields: [{ k: 'Bagian', l: 'Bagian', t: 'select', opts: ['Tambal Sulam', 'Proyek'], req: true }, { k: 'Status', l: 'Status', t: 'select', opts: ['Aktif', 'Nonaktif'] }, { k: 'Nama', l: 'Nama sub-bagian', req: true, full: true, list: S.subResmi || [], help: 'Tambal Sulam: ketik lalu pilih dari daftar resmi (' + (S.subResmi || []).length + ' nama, termasuk Tambal Sulam Pak Sriyanto/Pak Sunarji/Pak Imam CS). Proyek: nama lokasi bebas.' }, { k: 'Mandor', l: 'Mandor', full: true }],
     values: rec || { Bagian: 'Tambal Sulam', Status: 'Aktif' },
     save: async d => { if (rec) d.ID = rec.ID; const r = await apiM('sub.save', d); toast(r.message, 'ok'); await subManage(); }
   });
@@ -2268,6 +2336,136 @@ function subForm(id) {
 async function subDel(id) {
   if (!(await confirmBox('Hapus sub-bagian ini?', 'Ya, hapus'))) return;
   await act(null, async () => { const r = await apiM('sub.delete', { id: id }); toast(r.message, 'ok'); await subManage(); });
+}
+
+/* ── Pilih banyak / edit massal Program Kerja ── */
+function psToggleMode(on) {
+  S.psel = on ? { ids: {} } : null;
+  const b = $('#psBtn'); if (b) { b.classList.toggle('btn-p', !!on); b.classList.toggle('btn-o', !on); b.innerHTML = on ? '<i class="bi bi-x-lg"></i> Selesai memilih' : '<i class="bi bi-check2-square"></i> Pilih banyak'; }
+  paintPrograms();
+}
+const psIds = () => (S.psel ? Object.keys(S.psel.ids) : []).filter(id => S.prog && S.prog.rows.some(x => x.ID === id));
+function psFlip(id, on) { if (!S.psel) return; if (on === undefined ? !S.psel.ids[id] : on) S.psel.ids[id] = 1; else delete S.psel.ids[id]; }
+function psCardSync() { $$('#progList .kb-card').forEach(c => c.classList.toggle('sel', !!(S.psel && S.psel.ids[c.dataset.id]))); psPaint(); }
+function psAllShown(on) { $$('#progList .kb-card').forEach(c => { if (c.dataset.id.indexOf('tmp_') < 0) psFlip(c.dataset.id, on); }); psCardSync(); }
+function psPaint() {
+  const el = $('#psBar'); if (!el) return;
+  const root = $('#progList'); if (root) root.classList.toggle('kb-selmode', !!S.psel);
+  if (!S.psel) { el.hidden = true; el.innerHTML = ''; return; }
+  const n = psIds().length, shown = $$('#progList .kb-card').filter(c => c.dataset.id.indexOf('tmp_') < 0).length;
+  el.hidden = false;
+  el.innerHTML = `<b>${n} dipilih</b><button type="button" class="btn-x btn-o btn-sm" onclick="psAllShown(true)"${shown ? '' : ' disabled'}>Pilih semua yang tampil (${shown})</button>${n ? '<button type="button" class="btn-x btn-o btn-sm" onclick="psAllShown(false);S.psel.ids={};psCardSync()">Kosongkan</button>' : ''}<span class="grow"></span><button type="button" class="btn-x btn-p btn-sm" onclick="psEdit()"${n ? '' : ' disabled'}><i class="bi bi-pencil-square"></i> Ubah</button><button type="button" class="btn-x btn-o btn-sm" onclick="psRun('arsip',this)"${n ? '' : ' disabled'}><i class="bi bi-archive"></i> Arsipkan</button><button type="button" class="btn-x btn-d btn-sm" onclick="psRun('hapus',this)"${n ? '' : ' disabled'}><i class="bi bi-trash"></i> Hapus</button>`;
+}
+function psDropRows(ids) {
+  const set = {}; ids.forEach(i => { set[i] = 1; });
+  if (S.prog) S.prog.rows = S.prog.rows.filter(x => !set[x.ID]);
+  dcPatch('program.list', {}, d => { d.rows = d.rows.filter(x => !set[x.ID]); });
+  if (S.psel) ids.forEach(i => { delete S.psel.ids[i]; });
+}
+function psPutRows(rows) {
+  (rows || []).forEach(rec => { const i = S.prog.rows.findIndex(x => x.ID === rec.ID); if (i >= 0) S.prog.rows[i] = rec; });
+  dcPatch('program.list', {}, d => { (rows || []).forEach(rec => { const i = d.rows.findIndex(x => x.ID === rec.ID); if (i >= 0) d.rows[i] = rec; }); });
+}
+async function psRun(aksi, btn) {
+  const ids = psIds(); if (!ids.length) return;
+  const msg = aksi === 'hapus'
+    ? `Hapus <b>${ids.length} program</b> sekaligus? Data program terhapus permanen (foto di Drive tidak ikut terhapus).<br><span class="muted">Bila ingin bisa dikembalikan, pakai <b>Arsipkan</b>.</span>`
+    : `Arsipkan <b>${ids.length} program</b>? Program beserta fotonya dipindah ke <b>Arsip</b> dan bisa dikembalikan kapan saja.`;
+  if (!(await confirmBox(msg, aksi === 'hapus' ? 'Ya, hapus ' + ids.length : 'Ya, arsipkan ' + ids.length))) return;
+  await act(btn, async () => {
+    const r = await apiM('program.massal', { ids: ids, aksi: aksi }, false, { timeout: 200000 });
+    psDropRows(ids); paintPrograms(); toast(r.message, 'ok');
+  });
+}
+function psEdit() {
+  const ids = psIds(); if (!ids.length) return;
+  const rows = ids.map(id => S.prog.rows.find(x => x.ID === id)).filter(Boolean);
+  S.psEditIds = rows.map(x => x.ID);
+  openModal({
+    title: 'Ubah ' + rows.length + ' program sekaligus', size: 'lg',
+    body: `<p class="help" style="margin-top:0">Isian yang dibiarkan <b>tetap</b>/kosong tidak mengubah apa pun. Perubahan berlaku untuk semua program yang dipilih.</p>
+      <div class="form-grid" id="psForm">
+        <div><label class="lbl" for="psSt">Pindah ke kolom</label><select class="inp" id="psSt"><option value="">— tetap —</option>${KOL.map(c => `<option value="${c[0]}">${E(c[1])}</option>`).join('')}</select></div>
+        <div><label class="lbl" for="psSub">Pindah sub-bagian</label><select class="inp" id="psSub"><option value="">— tetap —</option>${subOpts(S.prog.sub || []).map(o => `<option value="${E(o.v)}">${E(o.l)}</option>`).join('')}</select></div>
+        <div><label class="lbl" for="psPj">Nama pekerja</label><input class="inp" id="psPj" maxlength="120" placeholder="kosong = tetap · isi - untuk mengosongkan"></div>
+        <div><label class="lbl" for="psTg">Tanggal mulai</label><input class="inp" type="date" id="psTg"></div>
+        <div><label class="lbl" for="psDari">Ganti kata di nama program</label><input class="inp" id="psDari" maxlength="100" placeholder="Kata lama, mis. kran"></div>
+        <div><label class="lbl" for="psKe">menjadi</label><input class="inp" id="psKe" maxlength="100" placeholder="Kata baru, mis. keran (kosong = hapus kata)"></div>
+      </div>
+      <div class="lbl mt2">Nama program (bisa diubah satu per satu)</div>
+      <div class="ps-names">${rows.map((p, i) => `<div class="ps-nm"><span class="muted">${i + 1}.</span><input class="inp" maxlength="200" data-psn="${E(p.ID)}" value="${E(p.Uraian || '')}" aria-label="Nama program ${i + 1}"><small>${E(p.SubBagian || '')} · ${E(KOL_LBL[p.Status] || p.Status)}</small></div>`).join('')}</div>`,
+    footer: `<button class="btn-x btn-o" data-bs-dismiss="modal">Batal</button><button class="btn-x btn-p" onclick="psEditSave(this)"><i class="bi bi-check2"></i> Simpan perubahan</button>`
+  });
+}
+function psEditSave(btn) {
+  const ids = S.psEditIds || [], set = {}, nama = {};
+  const v = id => (($('#' + id) || {}).value || '').trim();
+  if (v('psSt')) set.Status = v('psSt'); if (v('psSub')) set.SubBagianID = v('psSub'); if (v('psPj')) set.PenanggungJawab = v('psPj'); if (v('psTg')) set.Tanggal = v('psTg');
+  $$('[data-psn]').forEach(inp => { const p = S.prog.rows.find(x => x.ID === inp.dataset.psn); if (p && inp.value.trim() !== String(p.Uraian || '')) nama[p.ID] = inp.value.trim(); });
+  const dari = ($('#psDari') || {}).value || '', ke = ($('#psKe') || {}).value || '';
+  if (!Object.keys(set).length && !Object.keys(nama).length && !dari) return toast('Belum ada yang diubah.', 'err');
+  return act(btn, async () => {
+    const r = await apiM('program.massal', { ids: ids, aksi: 'ubah', set: set, nama: nama, ganti: dari ? { dari: dari, ke: ke } : null });
+    psPutRows(r.data.rows); closeModal(); paintPrograms(); toast(r.message, 'ok');
+  });
+}
+
+/* ── Arsip program ── */
+async function arsipOpen() {
+  openModal({ title: 'Arsip program kerja', size: 'xl', body: `<p class="help" style="margin-top:0">Program yang diarsipkan (lewat impor mingguan atau edit massal) beserta fotonya. Centang lalu tekan <b>Kembalikan</b> untuk memasukkannya lagi ke Program Kerja.</p><div class="search mb2"><i class="bi bi-search"></i><input class="inp" id="arQ" type="search" placeholder="Cari nama program, sub-bagian…" oninput="arsipPaint()"></div><div id="arList"><div class="muted"><span class="spin-sm"></span> Memuat arsip…</div></div>`, footer: `<button class="btn-x btn-o" data-bs-dismiss="modal">Tutup</button><button class="btn-x btn-p" id="arGo" disabled onclick="arsipPulih(this)"><i class="bi bi-arrow-counterclockwise"></i> Kembalikan</button>` });
+  try { S.arsip = { rows: (await apiM('program.arsip', {}, true)).data || [], pick: {} }; arsipPaint(); }
+  catch (e) { const b = $('#arList'); if (b) b.innerHTML = `<div class="err-box">${E(e.message)}</div>`; }
+}
+function arsipPaint() {
+  const box = $('#arList'); if (!box || !S.arsip) return;
+  const rows = arsipShown();
+  const n = Object.keys(S.arsip.pick).length, go = $('#arGo');
+  if (go) { go.disabled = !n; go.innerHTML = `<i class="bi bi-arrow-counterclockwise"></i> Kembalikan${n ? ' ' + n : ''}`; }
+  box.innerHTML = rows.length ? `<div class="tbl-wrap"><table class="tbl tbl-slim"><thead><tr><th style="width:34px"><input type="checkbox" class="check" aria-label="Pilih semua" ${rows.every(r => S.arsip.pick[r.ID]) ? 'checked ' : ''}onchange="arsipPickAll(this.checked)"></th><th>Program</th><th>Bagian · sub-bagian</th><th>Kolom</th><th>Foto</th><th>Diarsipkan</th></tr></thead><tbody>${rows.map(r => { const f = ['FotoBefore', 'FotoDuring', 'FotoAfter'].filter(k => r[k]).length; return `<tr><td><input type="checkbox" class="check" ${S.arsip.pick[r.ID] ? 'checked' : ''} onchange="if(this.checked)S.arsip.pick['${E(r.ID)}']=1;else delete S.arsip.pick['${E(r.ID)}'];arsipPaint()" aria-label="Pilih"></td><td><b>${E(r.Uraian || '-')}</b>${r.PenanggungJawab ? `<span class="sub">${E(r.PenanggungJawab)}</span>` : ''}</td><td>${E(r.Bagian)} · ${E(r.SubBagian || '')}</td><td>${E(KOL_LBL[r.Status] || r.Status)}</td><td>${f ? f + '/3' : '–'}</td><td>${E(String(r.DiarsipkanPada || '').slice(0, 16))}<span class="sub">${E(r.AlasanArsip || '')}</span></td></tr>`; }).join('')}</tbody></table></div>` : emptyBox(S.arsip.rows.length ? 'Tidak ada yang cocok' : 'Arsip masih kosong');
+}
+function arsipShown() { const q = (($('#arQ') || {}).value || '').trim().toLowerCase(); return S.arsip.rows.filter(r => !q || rowText(r).indexOf(q) >= 0); }
+function arsipPickAll(on) { arsipShown().forEach(r => { if (on) S.arsip.pick[r.ID] = 1; else delete S.arsip.pick[r.ID]; }); arsipPaint(); }
+function arsipPulih(btn) {
+  const ids = Object.keys((S.arsip || {}).pick || {}); if (!ids.length) return;
+  return act(btn, async () => {
+    const r = await apiM('program.pulih', { ids: ids });
+    toast(r.message, 'ok'); closeModal();
+    if (AppState.page === 'program') navigateTo('program', { force: true });
+  });
+}
+
+/* ── Cetak lembar Program Kerja per sub-bagian (F4 potret, garis potong) ── */
+function lembarRows(bag, proses) { return ((S.prog && S.prog.rows) || []).filter(p => p.Bagian === bag && (p.Status === 'Direncanakan' || (proses && p.Status === 'Berjalan'))); }
+function lembarOpen() {
+  S.lbr = S.lbr || { bag: 'Tambal Sulam', proses: false, off: {} };
+  openModal({ title: 'Cetak lembar program per sub-bagian', size: 'lg', body: `<p class="help" style="margin-top:0">Kertas <b>F4 potret</b>. Setiap sub-bagian dicetak dalam kotak sendiri dengan <b>garis potong ✂</b>, untuk digunting lalu dibagikan ke pekerja masing-masing. Isinya hanya <b>Program Kerja</b> (tanpa Proses &amp; Hasil Usaha).</p>
+    <div class="row-f gap1 wrap mb2"><div class="seg-b" role="group" aria-label="Bagian">${['Tambal Sulam', 'Proyek'].map(b => `<button type="button" data-lb="${b}" class="${S.lbr.bag === b ? 'on' : ''}" onclick="S.lbr.bag='${b}';$$('[data-lb]').forEach(x=>x.classList.toggle('on',x.dataset.lb==='${b}'));lembarList()">${b}</button>`).join('')}</div>
+    <label class="row-f gap1" style="cursor:pointer;font-size:13.5px"><input type="checkbox" class="check" ${S.lbr.proses ? 'checked' : ''} onchange="S.lbr.proses=this.checked;lembarList()"> Sertakan juga yang sedang Proses</label></div>
+    <div id="lbrList"></div>`, footer: `<button class="btn-x btn-o" data-bs-dismiss="modal">Batal</button><button class="btn-x btn-p" id="lbrGo" onclick="lembarPrint()"><i class="bi bi-printer"></i> Cetak</button>` });
+  lembarList();
+}
+function lembarGroups() {
+  const L = S.lbr, g = {}; lembarRows(L.bag, L.proses).forEach(p => { const k = p.SubBagian || '(Tanpa sub-bagian)'; (g[k] = g[k] || []).push(p); });
+  return Object.keys(g).sort(L.bag === 'Tambal Sulam' ? subCmp : (a, b) => a.localeCompare(b)).map(k => ({ sub: k, rows: g[k].slice().sort((a, b) => String(a.Tanggal).localeCompare(String(b.Tanggal)) || String(a.Uraian).localeCompare(String(b.Uraian))) }));
+}
+function lembarList() {
+  const box = $('#lbrList'); if (!box) return;
+  const gs = lembarGroups(), L = S.lbr, on = gs.filter(x => !L.off[L.bag + '|' + x.sub]);
+  box.innerHTML = gs.length ? `<div class="lbr-subs">${gs.map(x => `<label class="lbr-sub"><input type="checkbox" class="check" ${L.off[L.bag + '|' + x.sub] ? '' : 'checked'} onchange="if(this.checked)delete S.lbr.off[S.lbr.bag+'|'+this.dataset.s];else S.lbr.off[S.lbr.bag+'|'+this.dataset.s]=1;lembarList()" data-s="${E(x.sub)}"><b>${E(x.sub)}</b><span class="pill">${x.rows.length} program</span></label>`).join('')}</div><p class="help">${on.length} lembar · ${on.reduce((n, x) => n + x.rows.length, 0)} program akan dicetak.</p>` : emptyBox('Belum ada Program Kerja di ' + L.bag);
+  const go = $('#lbrGo'); if (go) go.disabled = !on.length;
+}
+function lembarPrint() {
+  const L = S.lbr, gs = lembarGroups().filter(x => !L.off[L.bag + '|' + x.sub]); if (!gs.length) return;
+  const rg = progRange('ini', L.bag, S.prog.minggu), sub = S.prog.sub || [];
+  const mandor = n => { const x = sub.find(z => z.Bagian === L.bag && z.Nama === n); return x && x.Mandor ? x.Mandor : ''; };
+  const sec = g => { const md = mandor(g.sub); return `<section class="sec"><div class="hd"><div><div class="k">PROGRAM KERJA · ${E(L.bag.toUpperCase())}</div><h1>${E(g.sub)}</h1></div><div class="r"><b>${E(rg.label)}</b>${md ? `<span>Mandor: ${E(md)}</span>` : ''}<span>${g.rows.length} program</span></div></div>
+    <table><thead><tr><th class="n">No</th><th>Program kerja</th><th class="pj">Pekerja</th><th class="ck">Selesai</th><th class="kt">Keterangan</th></tr></thead><tbody>${g.rows.map((p, i) => `<tr><td class="n">${i + 1}</td><td>${E(p.Uraian || '-')}${p.Status === 'Berjalan' ? ' <i>(proses)</i>' : ''}</td><td class="pj">${E(p.PenanggungJawab || '')}</td><td class="ck"><span class="box"></span></td><td class="kt"></td></tr>`).join('')}</tbody></table></section>`; };
+  const css = '@page{size:215mm 330mm;margin:9mm 11mm}*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial,"Segoe UI",sans-serif;color:#15201a;font-size:10pt}.sec{break-inside:avoid;page-break-inside:avoid;padding:5mm 1mm 4mm}.hd{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;border-bottom:2px solid #1f6f43;padding-bottom:3px;margin-bottom:4px}.k{font-size:7.5pt;font-weight:700;letter-spacing:.08em;color:#1f6f43}h1{font-size:15pt;line-height:1.15}.r{text-align:right;font-size:8.5pt;display:flex;flex-direction:column;gap:1px}.r b{font-size:9pt}table{width:100%;border-collapse:collapse}th,td{border:1px solid #9aa59f;padding:3px 5px;vertical-align:top;text-align:left}th{background:#e8f1ec;font-size:8.5pt}.n{width:7mm;text-align:center}.pj{width:38mm}.ck{width:14mm;text-align:center}.kt{width:34mm}.box{display:inline-block;width:11px;height:11px;border:1.3px solid #333;border-radius:2px;margin-top:1px}i{color:#666;font-size:8.5pt}.cut{position:relative;border-top:1.4px dashed #555;margin:0 -4mm;height:0;break-after:avoid;page-break-after:avoid}.cut span{position:absolute;left:8mm;top:-8px;background:#fff;padding:0 4px;font-size:10pt;color:#444}.cut em{position:absolute;right:8mm;top:-6px;background:#fff;padding:0 4px;font-size:7pt;color:#777;font-style:normal}.ft{font-size:7pt;color:#888;text-align:right;margin-top:3mm}';
+  const cut = '<div class="cut"><span>✂</span><em>potong di sini</em></div>';
+  const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Lembar Program ${E(L.bag)} ${E(todayStr())}</title><style>${css}</style></head><body>${cut}${gs.map(g => sec(g) + cut).join('')}<div class="ft">Dicetak dari SIMOP ${E(fdate(todayStr()))}</div><script>setTimeout(function(){window.print()},300)<\/script></body></html>`;
+  const w = window.open('', '_blank');
+  if (!w) return toast('Jendela cetak diblokir browser. Izinkan pop-up untuk situs ini, lalu coba lagi.', 'err');
+  w.document.open(); w.document.write(html); w.document.close();
 }
 
 function periodeRange(p) {
@@ -3341,46 +3539,59 @@ function importOpen(type) {
       <div class="row-f gap1 wrap mb2"><button type="button" class="btn-x btn-o btn-sm" onclick="impTemplate()"><i class="bi bi-download"></i> Unduh template Excel</button><label class="btn-x btn-o btn-sm" style="cursor:pointer"><i class="bi bi-folder2-open"></i> Pilih file Excel / CSV<input type="file" id="impFile" accept=".xlsx,.xls,.csv,.txt" hidden onchange="impFile(this)"></label></div>
       <label class="lbl" for="impText">Atau tempel langsung dari Excel</label>
       <textarea class="inp" id="impText" data-type="${type}" rows="4" placeholder="Di Excel: blok tabelnya \u2192 Ctrl+C. Lalu klik di sini \u2192 Ctrl+V" oninput="impQueue()"></textarea>
+      ${type === 'program' ? `<label class="imp-sync"><input type="checkbox" class="check" id="impSync" checked onchange="impRecheck()"><span><b>Impor mingguan</b> \u2014 Excel berisi <u>semua</u> program yang masih berjalan. Program lama (Program Kerja &amp; Proses) yang tidak ada di Excel akan <b>diarsipkan beserta fotonya</b>; program yang namanya mirip dianggap sama dan namanya diganti dengan yang terbaru (foto &amp; status tetap). Semua usulan bisa dicek dulu di bawah.</span></label>` : ''}
       <div id="impPrev" class="mt2"></div>`,
     footer: `<button class="btn-x btn-o" data-bs-dismiss="modal">Batal</button><button class="btn-x btn-p" id="impGo" disabled onclick="impSave(this)"><i class="bi bi-cloud-upload"></i> Simpan</button>`
   });
 }
 let impTimer = null;
+const impSync = () => S.imp && S.imp.type === 'program' && !!($('#impSync') && $('#impSync').checked);
+function impRecheck() { if (S.imp && S.imp.grid) impCheck(S.imp.grid); }
+function impMirip(cb) { const k = cb.dataset.mirip, i = S.imp.tolak.indexOf(k); if (cb.checked) { if (i >= 0) S.imp.tolak.splice(i, 1); } else if (i < 0) S.imp.tolak.push(k); impRecheck(); }
+function impArsip(cb) { const id = cb.dataset.ars, a = (S.imp.res.arsip || []).find(x => x.ID === id); if (!a) return; a.simpan = !cb.checked; const i = S.imp.simpan.indexOf(id); if (a.simpan && i < 0) S.imp.simpan.push(id); if (!a.simpan && i >= 0) S.imp.simpan.splice(i, 1); S.imp.res.sum.arsip = S.imp.res.arsip.filter(x => !x.simpan).length; impGo(); const h = $('#impArsN'); if (h) h.textContent = S.imp.res.sum.arsip; }
+const impPayload = () => { const o = { type: S.imp.type, rows: S.imp.rows }; if (impSync()) { o.sinkron = true; o.tolak = S.imp.tolak; o.simpan = S.imp.simpan; } return o; };
+function impGo() {
+  const sm = S.imp.res.sum, okN = sm.baru + sm.perbarui, arN = impSync() ? sm.arsip || 0 : 0, go = $('#impGo'); if (!go) return;
+  go.disabled = !(okN + arN);
+  go.innerHTML = `<i class="bi bi-cloud-upload"></i> ${okN || arN ? [okN ? 'Simpan ' + okN + ' baris' : '', arN ? 'arsipkan ' + arN + ' program lama' : ''].filter(Boolean).join(' \u00B7 ') : 'Tidak ada baris valid'}`;
+}
 function impQueue() { clearTimeout(impTimer); impTimer = setTimeout(() => impCheck(impParse($('#impText').value)), 450); }
 async function impCheck(grid) {
   const tp = ($('#impText') || {}).dataset ? $('#impText').dataset.type : '';
   if (!tp) return;
   if (!S.imp || S.imp.type !== tp) S.imp = { type: tp, rows: [], res: null };
+  if (S.imp.grid !== grid) { S.imp.grid = grid; S.imp.tolak = []; S.imp.simpan = []; S.imp.tolakInfo = {}; }
   const sp = IMP[S.imp.type], m = impMap(S.imp.type, grid), box = $('#impPrev'); if (!box) return;
   S.imp.rows = m.rows; S.imp.res = null; $('#impGo').disabled = true;
   if (!m.rows.length) { box.innerHTML = ''; return; }
   if (m.rows.length > 500) { box.innerHTML = `<div class="err-box">Terlalu banyak: ${m.rows.length} baris. Maksimal 500 baris sekali impor.</div>`; return; }
   box.innerHTML = `<div class="muted"><span class="spin-sm"></span> Memeriksa ${m.rows.length} baris\u2026</div>`;
   try {
-    const r = await apiM('import.check', { type: S.imp.type, rows: m.rows }, true);
+    const r = await apiM('import.check', impPayload(), true);
     if (!$('#impPrev') || S.imp.rows !== m.rows) return;
     S.imp.res = r.data; impRender(m.header);
   } catch (e) { if ($('#impPrev')) box.innerHTML = `<div class="err-box">${E(e.message)}</div>`; }
 }
 function impRender(header) {
   const sp = IMP[S.imp.type], d = S.imp.res, sm = d.sum, onlyErr = $('#impOnlyErr') && $('#impOnlyErr').checked;
-  const okN = sm.baru + sm.perbarui;
   const pill = st => ({ baru: '<span class="pill pill-ok">Baru</span>', perbarui: '<span class="pill pill-brand">Diperbarui</span>', sama: '<span class="pill pill-muted">Sudah ada</span>', error: '<span class="pill pill-bad">Bermasalah</span>' })[st];
   const rows = d.items.filter(r => !onlyErr || r.status === 'error');
-  $('#impPrev').innerHTML = `<div class="imp-sum">${sm.baru ? `<span class="pill pill-ok">${sm.baru} baru</span>` : ''}${sm.perbarui ? `<span class="pill pill-brand">${sm.perbarui} diperbarui</span>` : ''}${sm.sama ? `<span class="pill pill-muted">${sm.sama} sudah ada (dilewati)</span>` : ''}${sm.error ? `<span class="pill pill-bad">${sm.error} bermasalah (dilewati)</span>` : ''}<span class="muted">dari ${sm.total} baris${header ? ' \u00B7 baris judul terdeteksi' : ''}</span>${sm.error ? `<label class="row-f gap1" style="margin-left:auto;cursor:pointer;font-size:13px"><input type="checkbox" class="check" id="impOnlyErr" ${onlyErr ? 'checked' : ''} onchange="impRender(${header})"> Hanya yang bermasalah</label>` : ''}</div>
+  $('#impPrev').innerHTML = `<div class="imp-sum">${sm.baru ? `<span class="pill pill-ok">${sm.baru} baru</span>` : ''}${sm.perbarui ? `<span class="pill pill-brand">${sm.perbarui} diperbarui</span>` : ''}${sm.sama ? `<span class="pill pill-muted">${sm.sama} sudah ada (dilewati)</span>` : ''}${sm.error ? `<span class="pill pill-bad">${sm.error} bermasalah (dilewati)</span>` : ''}${impSync() && sm.arsip ? `<span class="pill pill-warn">${sm.arsip} diarsipkan</span>` : ''}<span class="muted">dari ${sm.total} baris${header ? ' \u00B7 baris judul terdeteksi' : ''}</span>${sm.error ? `<label class="row-f gap1" style="margin-left:auto;cursor:pointer;font-size:13px"><input type="checkbox" class="check" id="impOnlyErr" ${onlyErr ? 'checked' : ''} onchange="impRender(${header})"> Hanya yang bermasalah</label>` : ''}</div>
     <div class="tbl-wrap imp-tbl"><table class="tbl tbl-slim nostk"><thead><tr><th>#</th><th>Hasil pemeriksaan</th>${sp.kolom.map(c => `<th>${E(c[1])}</th>`).join('')}</tr></thead><tbody>${rows.map(r => {
       const src = S.imp.rows[r.no - 1];
-      return `<tr class="imp-${r.status}"><td class="muted">${r.no}</td><td class="imp-res">${pill(r.status)}${r.pesan.map(x => `<span class="sub imp-err">${E(x)}</span>`).join('')}${r.catatan.map(x => `<span class="sub">${E(x)}</span>`).join('')}</td>${sp.kolom.map(c => `<td>${E(src[c[0]] || '')}</td>`).join('')}</tr>`;
-    }).join('')}</tbody></table></div>`;
-  const go = $('#impGo'); go.disabled = !okN;
-  go.innerHTML = `<i class="bi bi-cloud-upload"></i> ${okN ? 'Simpan ' + okN + ' baris' : 'Tidak ada baris valid'}`;
+      if (r.mirip) S.imp.tolakInfo[r.no + '|' + r.mirip.ID] = r.mirip;
+      const tk = S.imp.tolak.find(k => k.split('|')[0] === String(r.no)), tm = tk && S.imp.tolakInfo[tk];
+      const mir = r.mirip ? `<label class="imp-mir"><input type="checkbox" class="check" checked data-mirip="${E(r.no + '|' + r.mirip.ID)}" onchange="impMirip(this)"> Program yang sama (kemiripan ${r.mirip.skor}%) \u2014 hapus centang bila berbeda</label>` : tm ? `<label class="imp-mir"><input type="checkbox" class="check" data-mirip="${E(tk)}" onchange="impMirip(this)"> Anggap sama dengan "${E(tm.lama)}"</label>` : '';
+      return `<tr class="imp-${r.status}"><td class="muted">${r.no}</td><td class="imp-res">${pill(r.status)}${r.pesan.map(x => `<span class="sub imp-err">${E(x)}</span>`).join('')}${r.catatan.map(x => `<span class="sub">${E(x)}</span>`).join('')}${mir}</td>${sp.kolom.map(c => `<td>${E(src[c[0]] || '')}</td>`).join('')}</tr>`;
+    }).join('')}</tbody></table></div>${impSync() && d.arsip && d.arsip.length ? `<div class="imp-ars"><div class="row-f between wrap gap1"><b><i class="bi bi-archive"></i> Program lama yang tidak ada di Excel \u2192 diarsipkan (<span id="impArsN">${sm.arsip}</span>)</b><span class="muted" style="font-size:12px">Hapus centang untuk tetap mempertahankannya</span></div>${d.arsip.map(a => `<label class="imp-ar"><input type="checkbox" class="check" data-ars="${E(a.ID)}" ${a.simpan ? '' : 'checked'} onchange="impArsip(this)"><span><b>${E(a.Uraian || '-')}</b><small>${E(a.Bagian)} \u00B7 ${E(a.SubBagian || '')} \u00B7 ${E(KOL_LBL[a.Status] || a.Status)}${a.foto ? ' \u00B7 ' + a.foto + ' foto' : ''}${a.PenanggungJawab ? ' \u00B7 ' + E(a.PenanggungJawab) : ''}</small></span></label>`).join('')}</div>` : ''}`;
+  impGo();
 }
 async function impSave(btn) {
   const tp = $('#impText') && $('#impText').dataset.type;
   if (!S.imp || S.imp.type !== tp || !S.imp.res) return toast('Data berubah. Tempel ulang tabelnya lalu periksa kembali.', 'err');
   const sp = IMP[S.imp.type];
   return act(btn, async () => {
-    const r = await apiM('import.save', { type: S.imp.type, rows: S.imp.rows });
+    const r = await apiM('import.save', impPayload(), false, { timeout: 300000 });
     toast(r.message, 'ok'); closeModal();
     if (AppState.page === sp.page) navigateTo(sp.page, { force: true });
   });
