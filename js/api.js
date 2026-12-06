@@ -197,6 +197,32 @@ async function sbCall(aksi, p, opt) {
   }
 }
 
+/** Foto baru disimpan di Supabase Storage (bucket privat "foto")? Diatur Super Admin. */
+function sbFotoAktif() { return !!(SB.cfg && SB.cfg.foto); }
+const isSbFoto = u => String(u || '').indexOf('sb:') === 0;
+async function sbSesi_() {
+  const c = await sbClient_(), ses = await c.auth.getSession();
+  if (!ses || !ses.data || !ses.data.session) throw new Error('Belum masuk ke server data cepat.');
+  return c;
+}
+/** Unggah satu foto JPEG (base64) ke jalur bucket foto */
+async function sbFotoUnggah(jalur, b64) {
+  const c = await sbSesi_(), bin = atob(b64), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 60000);
+  try {
+    const r = await c.storage.from('foto').upload(jalur, new Blob([u8], { type: 'image/jpeg' }), { contentType: 'image/jpeg', upsert: false, cacheControl: '31536000', signal: ctrl.signal });
+    if (r.error) throw new Error(r.error.message || 'Unggah ke server data cepat gagal.');
+  } finally { clearTimeout(timer); }
+}
+/** Ambil foto "sb:<jalur>" sebagai data-URL (langsung dari Supabase, tanpa Apps Script) */
+async function sbFotoAmbil(u) {
+  const c = await sbSesi_(), r = await c.storage.from('foto').download(String(u).slice(3));
+  if (r.error || !r.data) throw new Error((r.error && r.error.message) || 'Foto tidak ditemukan.');
+  return await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).replace(/^data:[^;,]*/, 'data:image/jpeg')); fr.onerror = () => rej(new Error('Foto tidak dapat dibaca.')); fr.readAsDataURL(r.data); });
+}
+async function sbFotoBuang(jalur) { try { const c = await sbSesi_(); await c.storage.from('foto').remove(jalur); } catch (e) { } }
+
 /** GET data publik ringan, mis. ?action=publicConfig */
 async function gasGet(action) {
   if (!gasConfigured()) throw new Error('GAS_URL belum diisi di js/config.js.');

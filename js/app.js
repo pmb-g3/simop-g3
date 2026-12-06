@@ -171,12 +171,20 @@ function confirmBox(msg, label) {
     m.show();
   });
 }
+/** Foto Supabase: ambil langsung; bila sesi/jaringan Supabase bermasalah, lewat Apps Script */
+const SBJALAN = {};
+async function fotoData(u, thumb) {
+  if (isSbFoto(u)) {
+    try { if (!SBJALAN[u]) SBJALAN[u] = sbFotoAmbil(u).finally(() => { delete SBJALAN[u]; }); return await SBJALAN[u]; } catch (e) { }
+  }
+  return (await apiM('file.get', thumb ? { url: u, thumb: 1 } : { url: u }, true)).data.dataUrl;
+}
 async function previewFile(url, title) {
   $('#previewTitle').textContent = title || 'Pratinjau';
   $('#previewBody').innerHTML = '<div class="skel" style="height:320px"></div>';
   bsModal('previewModal').show();
   try {
-    const r = await api('file.get', { url });
+    const r = isSbFoto(url) ? { dataUrl: await fotoData(url) } : await api('file.get', { url });
     $('#previewBody').innerHTML = `<img class="preview-img" alt="${E(title)}" src="${r.dataUrl}"><div class="tc mt2"><a class="btn-x btn-o btn-sm" download="${E((title || 'foto').replace(/\s+/g, '_'))}.jpg" href="${r.dataUrl}"><i class="bi bi-download"></i> Unduh foto</a></div>`;
   } catch (e) { $('#previewBody').innerHTML = `<div class="empty"><i class="bi bi-image"></i><b>Foto tidak dapat dimuat</b>${E(e.message)}</div>`; }
 }
@@ -836,7 +844,7 @@ function bootHtml() {
   const arcs = [1, 2, 3, 4, 5, 6].map(i => `<span class="arc a${i}"></span>`).join('');
   return `<div class="boot" role="status" aria-live="polite" aria-label="Memuat aplikasi"><div class="boot-stage">${arcs}<div class="boot-logo">${logoImg()}</div></div></div>`;
 }
-const NEED_BUILD = 202612051;
+const NEED_BUILD = 202612061;
 function buildCheck(cfg) {
   const n9 = x => Number(String(x || 0).replace(/\D/g, '').padEnd(9, '0').slice(0, 9));
   const b = n9(cfg && cfg.build), old = $('#buildWarn');
@@ -938,8 +946,14 @@ async function loadThumbs(root) {
   Object.keys(byUrl).forEach(u => { if (AppState.img[u]) fill(u, AppState.img[u]); });
   const fromDev = await thGetMany(Object.keys(byUrl));
   Object.keys(fromDev).forEach(u => fill(u, fromDev[u]));
-  const need = Object.keys(byUrl), parts = [];
+  const sbu = Object.keys(byUrl).filter(isSbFoto), need = Object.keys(byUrl).filter(u => !isSbFoto(u)), parts = [];
   for (let i = 0; i < need.length; i += 6) parts.push(need.slice(i, i + 6));
+  const runSb = async () => {
+    while (sbu.length) {
+      const u = sbu.shift();
+      try { const d = await fotoData(u, true); fill(u, d); if (d && d.length < 400000) thPutMany({ [u]: d }); } catch (e) { fill(u, null); }
+    }
+  };
   const run = async () => {
     while (parts.length) {
       const part = parts.shift();
@@ -954,7 +968,7 @@ async function loadThumbs(root) {
       } catch (e) { part.forEach(u => fill(u, null)); }
     }
   };
-  await Promise.all([run(), run()]);
+  await Promise.all([run(), run(), runSb(), runSb(), runSb()]);
 }
 
 const greet = () => { const h = new Date().getHours(); return h < 11 ? 'Pagi' : h < 15 ? 'Siang' : h < 18 ? 'Sore' : 'Malam'; };
@@ -1729,7 +1743,7 @@ function progInRange(p, rg) {
   return !rg.to || p.Tanggal <= rg.to;
 }
 async function deleteSlot(pid, slot) {
-  if (!(await confirmBox('Hapus foto <b>' + E(slot) + '</b>? File foto di Google Drive juga ikut dihapus.', 'Ya, hapus foto'))) return;
+  if (!(await confirmBox('Hapus foto <b>' + E(slot) + '</b>? Berkas fotonya juga ikut dihapus.', 'Ya, hapus foto'))) return;
   try {
     const r = await apiM('program.fotoDel', { id: pid, slot: slot });
     toast(r.message, 'ok'); programUpdated(r.data);
@@ -1983,7 +1997,7 @@ async function upRun() {
     for (;;) {
       const j = UPQ.jobs.find(x => !x.err); if (!j) break;
       try {
-        const r = await apiM('program.foto', { id: j.pid, slot: j.slot, data: j.c.data, mime: j.c.mime, thumb: j.c.thumb }, true);
+        const r = await upKirim(j);
         const rec = r.data, url = rec['Foto' + j.slot], m = fotoMetaOf(rec)[j.slot], th = m && m.th;
         const seed = {}; if (url) seed[url] = j.c.thumbUrl; if (th) seed[th] = j.c.thumbUrl;
         Object.keys(seed).forEach(u => { AppState.img[u] = seed[u]; }); thPutMany(seed); fullPut(url, j.c.preview);
@@ -1994,6 +2008,19 @@ async function upRun() {
       upPaint();
     }
   } finally { UPQ.run = false; upPaint(); }
+}
+async function upKirim(j) {
+  if (sbFotoAktif() && String(j.pid).indexOf('tmp_') !== 0) {
+    const jalur = 'program/' + todayStr().slice(0, 7) + '/' + j.pid + '/' + j.slot + '_' + Date.now() + '.jpg', th = jalur.replace(/\/([^\/]+)$/, '/th_$1');
+    let naik = false;
+    try { await sbFotoUnggah(jalur, j.c.data); naik = true; if (j.c.thumb) await sbFotoUnggah(th, j.c.thumb); }
+    catch (e) { if (naik) sbFotoBuang([jalur]); naik = false; }
+    if (naik) {
+      try { return await apiM('program.foto', { id: j.pid, slot: j.slot, sb: jalur, sbth: j.c.thumb ? th : '' }, true); }
+      catch (e) { sbFotoBuang([jalur, th]); throw e; }
+    }
+  }
+  return await apiM('program.foto', { id: j.pid, slot: j.slot, data: j.c.data, mime: j.c.mime, thumb: j.c.thumb }, true);
 }
 function upRetry() { UPQ.jobs.forEach(j => { j.err = ''; }); upPaint(); upRun(); }
 function upDrop() { const ids = UPQ.jobs.filter(j => j.err).map(j => j.pid); UPQ.jobs = UPQ.jobs.filter(j => !j.err); upPaint(); ids.forEach(upTouched); }
@@ -2020,13 +2047,13 @@ async function imgThumb(u) {
   if (!u) return null;
   if (AppState.img[u]) return AppState.img[u];
   const m = await thGetMany([u]); if (m[u]) { AppState.img[u] = m[u]; return m[u]; }
-  const d = (await apiM('file.get', { url: u, thumb: 1 }, true)).data.dataUrl;
+  const d = await fotoData(u, true);
   if (d) { AppState.img[u] = d; if (d.length < 400000) thPutMany({ [u]: d }); }
   return d;
 }
 async function imgFull(u) {
   if (AppState.full[u]) return AppState.full[u];
-  const d = (await apiM('file.get', { url: u }, true)).data.dataUrl;
+  const d = await fotoData(u);
   fullPut(u, d); return d;
 }
 function viewerOpen(imgs, i, opt) {
@@ -2736,6 +2763,7 @@ PAGES.akun = async function (o) {
   } else {
     const c = await api('admin.config');
     let sbc = null; try { sbc = (await apiM('sb.config', {}, true)).data; } catch (e) { sbc = null; }
+    if (sbc && sbc.siap) { try { sbc.foto = (await apiM('sb.foto', {}, true)).data; } catch (e) { sbc.foto = { galat: e.message }; } }
     const F = [{ k: 'appName', l: 'Nama aplikasi', req: true, full: true, ml: 60 }, { k: 'logoUrl', l: 'URL logo (https, opsional)', full: true, ph: 'Alamat https gambar logo' }, { k: 'emailToko', l: 'Email Toko KUK (notifikasi order masuk)', t: 'email', full: true, help: 'Beberapa email dipisah koma.' }, { k: 'emailAdmin', l: 'Email admin (notifikasi barang tiba)', t: 'text', full: true, help: 'Beberapa email dipisah koma.' }];
     S.cfgF = F;
     body = `<form id="cfgForm" class="form-grid" novalidate onsubmit="return false" style="max-width:640px">${F.map(f => fieldHtml(f, c[f.k])).join('')}<div class="full"><button class="btn-x btn-p" onclick="act(this,saveCfg)"><i class="bi bi-save"></i> Simpan pengaturan</button></div></form>
@@ -2754,7 +2782,30 @@ function sbSetHtml(c) {
       <div class="full row-f gap2 wrap"><button class="btn-x btn-p" onclick="sbSimpanUI(this)"><i class="bi bi-save"></i> Simpan & uji koneksi</button>${c.siap ? '<button class="btn-x btn-o" onclick="sbStatusUI(this)"><i class="bi bi-activity"></i> Cek status</button>' : ''}</div>
     </form><div id="sbStat" class="mt2"></div>
     <h3 style="font-size:14px;margin:1rem 0 .5rem">Modul</h3><div class="stack" style="max-width:640px">${modul}</div>
-    ${c.modul && c.modul.length ? `<p class="muted mt1" style="font-size:12.5px"><i class="bi bi-cloud-arrow-down"></i> Cadangan malam ke Google Sheets (pukul 23.00): ${c.cadangan ? 'terakhir <b>' + E(fdt(c.cadangan)) + '</b>' : '<b>belum pernah berjalan</b>'}</p>` : ''}`;
+    ${c.modul && c.modul.length ? `<p class="muted mt1" style="font-size:12.5px"><i class="bi bi-cloud-arrow-down"></i> Cadangan malam ke Google Sheets (pukul 23.00): ${c.cadangan ? 'terakhir <b>' + E(fdt(c.cadangan)) + '</b>' : '<b>belum pernah berjalan</b>'}</p>` : ''}${sbFotoHtml(c.foto)}`;
+}
+const mbTeks = b => (b / 1048576).toLocaleString('id-ID', { maximumFractionDigits: b < 10485760 ? 1 : 0 }) + ' MB';
+function sbFotoHtml(f) {
+  if (!f) return '';
+  if (!f.ruang) return `<h3 style="font-size:14px;margin:1.25rem 0 .5rem">Foto</h3><p class="muted" style="font-size:13px">${E(f.galat || 'Pemakaian ruang foto belum bisa dibaca.')} Pastikan pemasangan database foto (foto.sql) sudah dijalankan.</p>`;
+  const pct = Math.min(100, Math.round(f.ruang.byte / f.kuota * 100)), t = f.terakhir, warna = pct >= 90 ? 'var(--danger,#dc2626)' : pct >= f.mulai * 100 ? '#d97706' : 'var(--em-a)';
+  return `<h3 style="font-size:14px;margin:1.25rem 0 .5rem">Foto program kerja</h3>
+    <div class="card-x" style="padding:1rem;max-width:640px">
+      <label class="row-f gap2" style="align-items:flex-start"><input type="checkbox" class="check" id="sbFotoOn" ${f.aktif ? 'checked' : ''}><span><b>Simpan foto baru di Supabase</b><span class="sub muted" style="display:block;font-size:12.5px">Foto tampil jauh lebih cepat. Foto lama tetap di Google Drive. Tiap malam pukul 23.00, bila ruang terisi ${Math.round(f.mulai * 100)}% atau lebih, foto lama (program diarsipkan, lalu Hasil Usaha lebih dari ${Math.round(f.lamaHari / 7)} minggu) otomatis dipindah ke Google Drive sampai tinggal ${Math.round(f.sampai * 100)}%. Program yang masih berjalan tidak pernah dipindah.</span></span></label>
+      <div class="mt2" style="font-size:13px"><div class="row-f between wrap gap1"><b>Ruang terpakai: ${mbTeks(f.ruang.byte)} dari ${mbTeks(f.kuota)} (${pct}%)</b><span class="muted">${f.ruang.jumlah - f.ruang.jumlahKecil} foto · ${f.ruang.jumlahKecil} gambar kecil (${mbTeks(f.ruang.byteKecil)})</span></div>
+        <div style="height:8px;border-radius:99px;background:var(--border);margin-top:.4rem;overflow:hidden" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Ruang foto terpakai"><div style="height:100%;width:${pct}%;background:${warna}"></div></div>
+        ${pct >= 90 ? '<p class="mt1" style="color:#dc2626"><i class="bi bi-exclamation-triangle-fill"></i> Ruang hampir penuh. Tekan <b>Pindahkan sekarang</b>.</p>' : ''}
+        <p class="muted mt1" style="font-size:12.5px">${t ? 'Pemindahan terakhir ' + E(fdt(t.waktu)) + ': ' + t.dipindah + ' foto dipindah' + (t.gagal ? ', ' + t.gagal + ' gagal' : '') + (t.sisa ? ', sisa ' + t.sisa + ' dilanjutkan' : '') : 'Belum pernah ada foto yang dipindah ke Drive.'}</p></div>
+      <div class="row-f gap2 wrap mt2" style="align-items:flex-end"><div><label class="lbl" for="sbFotoKuota">Kuota ruang (MB)</label><input class="inp" id="sbFotoKuota" inputmode="numeric" style="width:140px" value="${f.kuotaMB}"><div class="help">Paket Free = 1024 MB.</div></div>
+        <button class="btn-x btn-p" onclick="sbFotoSimpanUI(this)"><i class="bi bi-save"></i> Simpan</button><button class="btn-x btn-o" onclick="sbFotoPindahUI(this)"><i class="bi bi-box-arrow-right"></i> Pindahkan sekarang</button></div>
+    </div>`;
+}
+async function sbFotoSimpanUI(btn) {
+  await act(btn, async () => { const r = await apiM('sb.fotoSave', { aktif: $('#sbFotoOn').checked, kuotaMB: $('#sbFotoKuota').value.replace(/\D/g, '') }); toast(r.message, 'ok'); navigateTo('akun', { tab: 'set', force: 1 }); });
+}
+async function sbFotoPindahUI(btn) {
+  if (!(await confirmBox('<b>Pindahkan foto lama ke Google Drive sekarang?</b><br>Foto program diarsipkan dan Hasil Usaha yang sudah lama disalin ke Drive, dicek, lalu dihapus dari Supabase. Gambar kecil tetap di Supabase. Proses bisa memakan beberapa menit.', 'Ya, pindahkan'))) return;
+  await act(btn, async () => { const r = await apiM('sb.fotoPindah', {}, false, { timeout: 300000 }); toast(r.message, 'ok'); navigateTo('akun', { tab: 'set', force: 1 }); });
 }
 async function sbSimpanUI(btn) {
   await act(btn, async () => {
