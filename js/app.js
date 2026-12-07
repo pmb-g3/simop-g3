@@ -844,7 +844,7 @@ function bootHtml() {
   const arcs = [1, 2, 3, 4, 5, 6].map(i => `<span class="arc a${i}"></span>`).join('');
   return `<div class="boot" role="status" aria-live="polite" aria-label="Memuat aplikasi"><div class="boot-stage">${arcs}<div class="boot-logo">${logoImg()}</div></div></div>`;
 }
-const NEED_BUILD = 202612061;
+const NEED_BUILD = 202612071;
 function buildCheck(cfg) {
   const n9 = x => Number(String(x || 0).replace(/\D/g, '').padEnd(9, '0').slice(0, 9));
   const b = n9(cfg && cfg.build), old = $('#buildWarn');
@@ -1403,7 +1403,7 @@ function crudHtml(cfg) {
   const cols = cfg.cols.concat([{ l: '', f: r => `<div class="actions">${cfg.rowActions ? cfg.rowActions(r) : ''}<button class="btn-x btn-o btn-sm" onclick="crudEdit('${cfg.id}','${r.ID}')"><i class="bi bi-pencil"></i><span class="hide-m">Ubah</span></button>${canDel ? `<button class="btn-x btn-d btn-sm" onclick="crudDel('${cfg.id}','${r.ID}')" aria-label="Hapus"><i class="bi bi-trash"></i></button>` : ''}</div>` }]);
   return `<div class="page-head"><div><h1>${E(cfg.title)}</h1><p>${E(cfg.sub)}</p></div><div class="row-f gap1 wrap">${cfg.headBtn || ''}${cfg.importType ? `<button class="btn-x btn-o" onclick="importOpen('${cfg.importType}')"><i class="bi bi-file-earmark-spreadsheet"></i> Impor Excel</button>` : ''}<button class="btn-x btn-p" onclick="crudAdd('${cfg.id}')"><i class="bi bi-plus-lg"></i> ${E(cfg.add)}</button></div></div>
   ${cfg.header ? cfg.header(st) : ''}
-  <section class="card-x"><div class="tools">${searchBox('q_' + cfg.id, 'tb_' + cfg.id, 'Cari\u2026')}</div>${tableHtml('tb_' + cfg.id, cols, st.rows, { cls: cfg.cls || '', empty: cfg.empty || 'Belum ada data', emptySub: cfg.emptySub || 'Klik "' + cfg.add + '" untuk menambah.' })}</section>`;
+  <section class="card-x"><div class="tools">${searchBox('q_' + cfg.id, 'tb_' + cfg.id, 'Cari\u2026')}</div>${cfg.body && st.rows.length ? cfg.body(st, cols) : tableHtml('tb_' + cfg.id, cols, st.rows, { cls: cfg.cls || '', empty: cfg.empty || 'Belum ada data', emptySub: cfg.emptySub || 'Klik "' + cfg.add + '" untuk menambah.' })}</section>`;
 }
 function openCrudForm(cfg, row) {
   const st = S[cfg.id], fields = typeof cfg.fields === 'function' ? cfg.fields(st.ctx, row) : cfg.fields;
@@ -1421,6 +1421,73 @@ async function crudDel(id, rid) {
   await act(null, async () => { const r = await apiM(cfg.del, { id: rid }); toast(r.message, 'ok'); navigateTo(id); });
 }
 const BAG_KARY = ['Tambal Sulam', 'Proyek'];
+function karGroups(rows) {
+  const g = [], idx = {};
+  rows.forEach(k => { const key = k.Bagian + '|' + (k.SubBagian || ''); if (!(key in idx)) { idx[key] = g.length; g.push({ key: key, bagian: k.Bagian, sub: k.SubBagian || '', rows: [] }); } g[idx[key]].rows.push(k); });
+  return g;
+}
+function karBody(st, cols) {
+  const g = karGroups(st.rows), akt = L => L.filter(k => k.Status === 'Aktif').length, tutup = S.ktutup || (S.ktutup = {});
+  const nm = x => x.sub || 'Belum ada sub-bagian';
+  const kosong = ((st.ctx.pil || {}).subTS || []).filter(n => !g.some(x => x.bagian === 'Tambal Sulam' && x.sub === n));
+  const bag = g.map(x => x.bagian).filter((b, i, a) => a.indexOf(b) === i);
+  const chips = `<div class="kg-chips">${g.map((x, i) => `<button type="button" class="kg-chip" onclick="karGo(${i})">${x.bagian !== 'Tambal Sulam' ? E(x.bagian) + ' · ' : ''}${E(nm(x))} <b>${akt(x.rows)}</b></button>`).join('')}${kosong.map(n => `<span class="kg-chip nol">${E(n)} <b>0</b></span>`).join('')}</div>`;
+  const c2 = [{ l: '', c: 'c-ks', f: r => `<input type="checkbox" class="check ks-chk" value="${E(r.ID)}" aria-label="Pilih ${E(r.Nama)}"${S.ksel && S.ksel[r.ID] ? ' checked' : ''}>` }].concat(cols);
+  const sec = (x, i) => {
+    const a = akt(x.rows), off = x.rows.length - a;
+    const jb = ['Mandor', 'Kepala Tukang', 'Tukang', 'Kuli'].map(j => [j, x.rows.filter(k => k.Status === 'Aktif' && k.Jabatan === j).length]).filter(v => v[1]).map(v => v[1] + ' ' + v[0]).join(' · ');
+    return `<details class="kg" id="kg_${i}" data-key="${E(x.key)}"${tutup[x.key] ? '' : ' open'} ontoggle="S.ktutup[this.dataset.key]=!this.open"><summary><i class="bi bi-chevron-right"></i><span class="kg-t"><b>${E(nm(x))}</b><small>${E(jb)}${off ? (jb ? ' · ' : '') + off + ' nonaktif' : ''}</small></span><button type="button" class="btn-x btn-o btn-sm ks-only" onclick="event.preventDefault();ksGroup(this)">Pilih semua</button><span class="pill pill-ok">${a} orang</span></summary>${tableHtml('tbk_' + i, c2, x.rows, { cls: 'nostk tbl-slim tbl-kar' })}</details>`;
+  };
+  const isi = bag.map(b => `<div class="kg-bag"><b>${E(b)}</b> <span class="muted">${akt(st.rows.filter(k => k.Bagian === b))} orang aktif</span></div>${g.map((x, i) => x.bagian === b ? sec(x, i) : '').join('')}`).join('');
+  setTimeout(ksPaint, 0);
+  return chips + `<div id="tb_karyawan" class="kg-list" onclick="ksClick(event)" onchange="ksSync(event)">${isi}</div><div class="ps-bar" id="ksBar" hidden></div>`;
+}
+function karGo(i) { const d = $('#kg_' + i); if (!d) return; d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+function ksMode(on) { S.ksel = on ? {} : null; $$('#tb_karyawan .ks-chk').forEach(c => { c.checked = false; }); ksPaint(); }
+const ksIds = () => Object.keys(S.ksel || {}).filter(id => S.karyawan.rows.some(k => k.ID === id));
+function ksSet(c, on) { c.checked = on; if (on) S.ksel[c.value] = 1; else delete S.ksel[c.value]; }
+function ksSync(e) { if (S.ksel && e.target.classList.contains('ks-chk')) { ksSet(e.target, e.target.checked); ksPaint(); } }
+function ksClick(e) {
+  if (!S.ksel || e.target.closest('button, input, summary, a')) return;
+  const tr = e.target.closest('tr'), c = tr && tr.querySelector('.ks-chk'); if (!c) return;
+  ksSet(c, !c.checked); ksPaint();
+}
+function ksGroup(btn) {
+  const L = [...btn.closest('.kg').querySelectorAll('tbody tr:not([hidden]) .ks-chk')], on = L.some(c => !c.checked);
+  L.forEach(c => ksSet(c, on)); ksPaint();
+}
+function ksPaint() {
+  const el = $('#ksBar'), root = $('#tb_karyawan'), b = $('#ksBtn'); if (!el || !root) return;
+  root.classList.toggle('ks-on', !!S.ksel);
+  if (b) { b.classList.toggle('btn-p', !!S.ksel); b.classList.toggle('btn-o', !S.ksel); b.innerHTML = S.ksel ? '<i class="bi bi-x-lg"></i> Selesai memilih' : '<i class="bi bi-check2-square"></i> Pilih banyak'; }
+  $$('#tb_karyawan tr').forEach(tr => { const c = tr.querySelector('.ks-chk'); tr.classList.toggle('ks-sel', !!(S.ksel && c && c.checked)); });
+  el.hidden = !S.ksel; if (!S.ksel) { el.innerHTML = ''; return; }
+  const n = ksIds().length, dis = n ? '' : ' disabled';
+  el.innerHTML = `<b>${n} dipilih</b><button type="button" class="btn-x btn-o btn-sm" onclick="ksMode(true)"${dis}>Kosongkan</button><span class="grow"></span><button type="button" class="btn-x btn-p btn-sm" onclick="ksEdit()"${dis}><i class="bi bi-arrow-left-right"></i> Pindah / ubah</button>`;
+}
+function ksEdit() {
+  const ids = ksIds(), pil = S.karyawan.ctx.pil, rows = S.karyawan.rows; if (!ids.length) return;
+  const pr = rows.filter(k => k.Bagian === 'Proyek' && k.SubBagian).map(k => k.SubBagian).filter((x, i, a) => a.indexOf(x) === i);
+  const tj = pil.subTS.map(n => ({ v: 'Tambal Sulam|' + n, l: n })).concat(pr.map(n => ({ v: 'Proyek|' + n, l: 'Proyek · ' + n })));
+  openForm({
+    title: 'Ubah ' + ids.length + ' karyawan', submit: 'Terapkan',
+    fields: [
+      { k: 'ke', l: 'Pindah ke sub-bagian', t: 'select', full: true, blank: 'Tidak diubah', opts: tj },
+      { k: 'Jabatan', l: 'Jabatan', t: 'select', blank: 'Tidak diubah', opts: pil.jabatan }, { k: 'Status', l: 'Status', t: 'select', blank: 'Tidak diubah', opts: ['Aktif', 'Nonaktif'] },
+      { k: 'nm', t: 'html', html: `<div class="full help">${E(rows.filter(k => ids.indexOf(k.ID) >= 0).map(k => k.Nama).join(', '))}</div>` }
+    ],
+    values: {},
+    save: async d => {
+      const set = {}, i = d.ke.indexOf('|');
+      if (d.ke) { set.Bagian = d.ke.slice(0, i); set.SubBagian = d.ke.slice(i + 1); }
+      if (d.Jabatan) set.Jabatan = d.Jabatan;
+      if (d.Status) set.Status = d.Status;
+      if (!Object.keys(set).length) throw new Error('Pilih perubahan yang ingin diterapkan.');
+      const r = await apiM('karyawan.massal', { ids: ids, set: set });
+      S.ksel = null; toast(r.message, 'ok'); closeModal(); navigateTo('karyawan', { force: true });
+    }
+  });
+}
 function karSubMode() {
   const ts = ($('#f_Bagian') || {}).value === 'Tambal Sulam', el = $('#f_SubBagian'); if (!el) return;
   if (ts) { el.setAttribute('list', 'f_SubBagian_dl'); el.placeholder = 'Ketik untuk mencari, mis. Perairan'; }
@@ -1430,10 +1497,10 @@ function karSubMode() {
 
 crud({
   id: 'karyawan', title: 'Data karyawan', sub: 'Master pekerja lapangan. Hanya karyawan aktif yang muncul di presensi.', add: 'Tambah karyawan', noun: 'karyawan',
-  list: 'karyawan.list', save: 'karyawan.save', del: 'karyawan.delete', importType: 'karyawan', headBtn: '<button class="btn-x btn-o" onclick="urutOpen()"><i class="bi bi-arrow-down-up"></i> Atur urutan</button>',
+  list: 'karyawan.list', save: 'karyawan.save', del: 'karyawan.delete', importType: 'karyawan', body: karBody, headBtn: '<button class="btn-x btn-o" id="ksBtn" onclick="ksMode(!S.ksel)"><i class="bi bi-check2-square"></i> Pilih banyak</button><button class="btn-x btn-o" onclick="urutOpen()"><i class="bi bi-arrow-down-up"></i> Atur urutan</button>',
   prep: async () => ({ pil: await api('pilihan.list') }),
   cls: 'nostk tbl-slim tbl-kar',
-  cols: [{ l: 'Nama', f: r => `<b>${E(r.Nama)}</b><span class="sub">${E([r.Jabatan, r.Bagian, r.SubBagian].filter(Boolean).join(' \u00B7 '))}</span>${BAG_KARY.indexOf(r.Bagian) < 0 ? '<span class="pill pill-warn" style="margin-top:2px">Bagian lama \u2014 ubah ke Tambal Sulam / Proyek</span>' : ''}` }, { l: 'Status', c: 'c-st', f: r => r.Status === 'Aktif' ? '<span class="dot-ok" title="Aktif" aria-label="Aktif"></span>' : badge(r.Status) }],
+  cols: [{ l: 'Nama', f: r => `<b>${E(r.Nama)}</b><span class="sub">${E([r.Jabatan].filter(Boolean).join(' \u00B7 ') || 'Jabatan belum diisi')}</span>${BAG_KARY.indexOf(r.Bagian) < 0 ? '<span class="pill pill-warn" style="margin-top:2px">Bagian lama \u2014 ubah ke Tambal Sulam / Proyek</span>' : ''}` }, { l: 'Status', c: 'c-st', f: r => r.Status === 'Aktif' ? '<span class="dot-ok" title="Aktif" aria-label="Aktif"></span>' : badge(r.Status) }],
   fields: (ctx, row) => {
     const jb = ctx.pil.jabatan.slice(); if (row && row.Jabatan && jb.indexOf(row.Jabatan) < 0) jb.push(row.Jabatan);
     return [{ k: 'Nama', l: 'Nama lengkap', req: true, full: true, ml: 80 }, { k: 'Bagian', l: 'Bagian', t: 'select', blank: 'Pilih bagian\u2026', opts: BAG_KARY, req: true }, { k: 'Status', l: 'Status', t: 'select', opts: ['Aktif', 'Nonaktif'] },
@@ -1441,7 +1508,7 @@ crud({
   },
   afterOpen: () => { const b = $('#f_Bagian'); if (b) { b.addEventListener('change', karSubMode); karSubMode(); } },
   validate: (d, ctx) => { if (d.Bagian === 'Tambal Sulam' && ctx.pil.subTS.indexOf(d.SubBagian) < 0) { $('#f_SubBagian').focus(); throw new Error('Pilih sub-bagian Tambal Sulam dari daftar: ketik lalu pilih salah satu.'); } },
-  defaults: () => ({ Bagian: 'Proyek', Status: 'Aktif' })
+  defaults: () => ({ Bagian: 'Tambal Sulam', Status: 'Aktif' })
 });
 crud({
   id: 'izin', title: 'Perizinan pekerja', sub: 'Izin yang disimpan otomatis mengubah presensi pada rentang tanggalnya menjadi Izin (tidak dihitung ghoib).', add: 'Catat izin', noun: 'izin',
@@ -2586,38 +2653,105 @@ function matStatus(id) {
 }
 function matEdit(id) {
   const m = (S.mat && S.mat.rows.find(x => x.ID === id)) || (S.bayar && S.bayar.rows.find(x => x.ID === id));
-  openForm({
-    title: 'Ubah pesanan \u00B7 #' + m.NoNota, fields: [{ k: 'material', l: 'Nama material', req: true, full: true, help: 'Jika sama dengan katalog, harga mengikuti katalog.' }, { k: 'jumlah', l: 'Jumlah (' + m.Satuan + ')', t: 'number', req: true, min: 0.01, step: 'any' }],
-    values: { material: m.Material, jumlah: m.Jumlah }, save: async d => { d.id = id; const r = await apiM('material.edit', d); toast(r.message, 'ok'); closeModal(); navigateTo(AppState.page); }
+  const kc = dcPeek('katalog.list', {});
+  S.orderKat = kc ? kc.rows : [];
+  dcFresh('katalog.list', {}, d => { S.orderKat = d.rows; const i = $('#meBox .ol-nm'); if (i && !i.dataset.touched) ordPick(i); });
+  openModal({
+    title: 'Ubah pesanan · #' + m.NoNota, size: 'lg',
+    body: `<div class="help">Ketik atau pilih nama barang dari katalog: satuan dan harga terisi otomatis. Bila barang belum ada di katalog (atau belum ada harganya), isi sendiri.</div><div id="meBox"><div id="ordLines" class="mt1"></div></div><div class="fw7 num mt1 tr" id="ordEst"></div>`,
+    footer: `<button class="btn-x btn-o" data-bs-dismiss="modal">Batal</button><button class="btn-x btn-p" id="mSave">Simpan</button>`
+  });
+  addOrderLine();
+  const l = $('#meBox .ord-line'), g = c => l.querySelector(c);
+  g('.icon-btn').remove();
+  g('.ol-nm').value = m.Material; g('.ol-qty').value = m.Jumlah; g('.ol-sat').value = m.Satuan; g('.ol-hg').value = Number(m.HargaSatuan) || 0;
+  ordPick(g('.ol-nm'));
+  g('.ol-nm').addEventListener('input', e => { e.target.dataset.touched = '1'; });
+  $('#mSave').onclick = e => act(e.currentTarget, async () => {
+    const nm = g('.ol-nm').value.trim(), q = Number(g('.ol-qty').value), sat = g('.ol-sat').value.trim(), h = g('.ol-hg').value;
+    if (!nm) { g('.ol-nm').focus(); throw new Error('Isi nama barang.'); }
+    if (!(q > 0)) { g('.ol-qty').focus(); throw new Error('Isi jumlah lebih dari 0.'); }
+    if (!sat) { g('.ol-sat').focus(); throw new Error('Isi satuan.'); }
+    if (Number(h) < 0) { g('.ol-hg').focus(); throw new Error('Harga tidak boleh negatif.'); }
+    const r = await apiM('material.edit', { id: id, material: nm, jumlah: q, satuan: sat, harga: Number(h) || 0 });
+    toast(r.message, 'ok'); closeModal(); navigateTo(AppState.page);
   });
 }
 async function matDel(id) {
   if (!(await confirmBox('Hapus pesanan ini? Tindakan tercatat di audit dan tidak dapat dibatalkan.', 'Ya, hapus'))) return;
   await act(null, async () => { const r = await apiM('material.delete', { id: id }); toast(r.message, 'ok'); navigateTo(AppState.page); });
 }
-const katOpts = rows => rows.map(k => `<option value="${E(k.Material)}">${E(k.Satuan)} \u00B7 ${Rp(k.Harga)}</option>`).join('');
+const DD = {
+  kat: () => (S.orderKat || []).map(k => ({ v: k.Material, s: k.Satuan + ' · ' + (Number(k.Harga) > 0 ? Rp(k.Harga) : 'belum ada harga') })),
+  prog: () => ordProgs()
+};
+function ddShow(inp, q) {
+  const box = inp.parentElement.querySelector('.dd-list'); if (!box) return;
+  const k = String(q || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const all = DD[inp.dataset.dd]().filter(o => k.every(w => String(o.v).toLowerCase().indexOf(w) >= 0)), show = all.slice(0, 60);
+  box.innerHTML = show.map(o => `<button type="button" tabindex="-1" data-v="${E(o.v)}"><b>${E(o.v)}</b><small>${E(o.s)}</small></button>`).join('') + (all.length > show.length ? `<div class="dd-more">${all.length - show.length} lainnya — ketik untuk mencari</div>` : '');
+  box.hidden = !show.length;
+}
+document.addEventListener('focusin', e => { if (e.target.dataset && e.target.dataset.dd) { ddShow(e.target, ''); e.target.select(); } });
+document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.dd) ddShow(e.target, e.target.value); });
+document.addEventListener('focusout', e => { if (e.target.dataset && e.target.dataset.dd) { const b = e.target.parentElement.querySelector('.dd-list'); if (b) b.hidden = true; } });
+document.addEventListener('mousedown', e => { if (e.target.closest && e.target.closest('.dd-list')) e.preventDefault(); });
+document.addEventListener('click', e => {
+  const o = e.target.closest && e.target.closest('.dd-list button'); if (!o) return;
+  const box = o.parentElement, inp = box.parentElement.querySelector('[data-dd]');
+  inp.value = o.dataset.v; inp.dispatchEvent(new Event('input', { bubbles: true })); box.hidden = true; inp.blur();
+});
+const ORD_LAIN = '__lain';
+function ordSubs(bag) {
+  const d = S.orderProg || { rows: [], sub: [], urutSub: [] }, out = bag === 'Tambal Sulam' ? (d.urutSub || []).slice() : [];
+  (d.sub || []).concat((d.rows || []).filter(x => x.Status !== 'Selesai').map(x => ({ Bagian: x.Bagian, Nama: x.SubBagian }))).filter(x => x.Bagian === bag && x.Nama).map(x => x.Nama).sort().forEach(n => { if (out.indexOf(n) < 0) out.push(n); });
+  return out;
+}
+function ordSub() { const v = ($('#ordSub') || {}).value || ''; return v === ORD_LAIN ? $('#ordTuj').value.trim() : v; }
+function ordProgs() {
+  const bag = ($('#ordBag') || {}).value, sb = ordSub().toLowerCase();
+  const lb = { Direncanakan: 'Program Kerja', Berjalan: 'Proses' };
+  return ((S.orderProg || {}).rows || []).filter(x => x.Status !== 'Selesai' && x.Bagian === bag && String(x.SubBagian || '').toLowerCase() === sb)
+    .sort((a, b) => (a.Status === 'Berjalan' ? 0 : 1) - (b.Status === 'Berjalan' ? 0 : 1)).map(x => ({ v: x.Uraian, s: lb[x.Status] || x.Status }));
+}
+function ordSubPaint() {
+  const el = $('#ordSub'); if (!el) return;
+  const cur = el.value, L = ordSubs($('#ordBag').value);
+  el.innerHTML = '<option value="">Pilih sub-bagian…</option>' + L.map(n => `<option value="${E(n)}">${E(n)}</option>`).join('') + `<option value="${ORD_LAIN}">Lainnya (tulis sendiri)</option>`;
+  el.value = cur === ORD_LAIN || L.indexOf(cur) >= 0 ? cur : '';
+  ordSubChange();
+}
+function ordSubChange(baru) {
+  if (baru) $('#ordProg').value = '';
+  $('#ordTuj').hidden = $('#ordSub').value !== ORD_LAIN;
+  const n = ordSub() ? ordProgs().length : 0;
+  $('#ordPInfo').textContent = !ordSub() ? 'Pilih sub-bagian dulu, daftar programnya akan muncul.' : n ? n + ' program belum selesai. Ketuk kolom untuk memilih, atau tulis sendiri.' : 'Tidak ada program yang belum selesai di sub-bagian ini. Boleh ditulis sendiri atau dikosongkan.';
+}
 async function orderForm() {
   const kc = dcPeek('katalog.list', {});
   S.orderKat = kc ? kc.rows : [];
   dcFresh('katalog.list', {}, d => {
-    S.orderKat = d.rows; const dl = $('#katDL'); if (dl) dl.innerHTML = katOpts(d.rows);
-    if (!d.rows.length && $('#katDL')) toast('Katalog toko masih kosong. Ketik nama barang, satuan, dan harga secara manual.', '');
+    S.orderKat = d.rows;
+    if (!d.rows.length && $('#ordSub')) toast('Katalog toko masih kosong. Ketik nama barang, satuan, dan harga secara manual.', '');
   });
+  S.orderProg = dcPeek('program.list', {});
+  dcFresh('program.list', {}, d => { S.orderProg = d; ordSubPaint(); });
   if (kc && !kc.rows.length) toast('Katalog toko masih kosong. Ketik nama barang, satuan, dan harga secara manual.', '');
   openModal({
     title: 'Pesan material ke Toko KUK', size: 'lg',
-    body: `<div class="form-grid"><div><label class="lbl" for="ordBag">Bagian <span style="color:#dc2626">*</span></label><select class="inp" id="ordBag"><option>Tambal Sulam</option><option>Proyek</option></select></div><div><label class="lbl" for="ordTuj">Alokasi / sub-bagian tujuan <span style="color:#dc2626">*</span></label><input class="inp" id="ordTuj" placeholder="Mis. Rusunawa Asatidz Lt. 2" maxlength="100"></div></div>
+    body: `<div class="form-grid"><div><label class="lbl" for="ordBag">Bagian <span style="color:#dc2626">*</span></label><select class="inp" id="ordBag" onchange="$('#ordProg').value='';ordSubPaint()"><option>Tambal Sulam</option><option>Proyek</option></select></div><div><label class="lbl" for="ordSub">Sub-bagian <span style="color:#dc2626">*</span></label><select class="inp" id="ordSub" onchange="ordSubChange(true)"></select><input class="inp mt1" id="ordTuj" placeholder="Mis. Rusunawa Asatidz Lt. 2" aria-label="Tulis sub-bagian / lokasi" maxlength="100" oninput="ordSubChange()" hidden></div>
+      <div class="full"><label class="lbl" for="ordProg">Program</label><input class="inp" id="ordProg" data-dd="prog" placeholder="Pilih atau tulis nama program\u2026" maxlength="180" autocomplete="off"><div class="dd-list" hidden></div><div class="help" id="ordPInfo"></div></div></div>
       <div class="mt2 fw6">Daftar material</div><div class="help">Ketik nama barang untuk mencari di katalog. Satuan dan harga mengikuti katalog; jika barang belum ada di katalog, isi satuan dan harganya sendiri.</div>
-      <datalist id="katDL">${katOpts(S.orderKat)}</datalist>
       <div id="ordLines" class="mt1"></div>
       <div class="row-f between wrap gap1 mt1"><button class="btn-x btn-o btn-sm" onclick="addOrderLine()"><i class="bi bi-plus-lg"></i> Tambah baris</button><div class="fw7 num" id="ordEst">Perkiraan total: Rp 0</div></div>`,
     footer: `<button class="btn-x btn-o" data-bs-dismiss="modal">Batal</button><button class="btn-x btn-g" id="ordGo" onclick="submitOrder(this)"><i class="bi bi-send"></i> Kirim pesanan</button>`
   });
+  ordSubPaint();
   addOrderLine();
 }
 function addOrderLine() {
   $('#ordLines').insertAdjacentHTML('beforeend', `<div class="li ord-line wrap" style="align-items:flex-end;gap:.5rem">
-    <div class="grow" style="min-width:200px"><label class="lbl">Nama barang</label><input class="inp ol-nm" list="katDL" placeholder="Ketik untuk mencari\u2026" autocomplete="off" oninput="ordPick(this)"></div>
+    <div class="grow" style="min-width:200px"><label class="lbl">Nama barang</label><input class="inp ol-nm" data-dd="kat" placeholder="Ketik untuk mencari\u2026" autocomplete="off" oninput="ordPick(this)"><div class="dd-list" hidden></div></div>
     <div style="width:90px"><label class="lbl">Jumlah</label><input type="number" min="0.01" step="any" class="inp ol-qty" oninput="ordEst()" inputmode="decimal"></div>
     <div style="width:100px"><label class="lbl">Satuan</label><input class="inp ol-sat" placeholder="\u2013"></div>
     <div style="width:130px"><label class="lbl">Harga satuan</label><input type="number" min="0" class="inp ol-hg" placeholder="0" oninput="ordEst()"></div>
@@ -2629,8 +2763,10 @@ function ordPick(inp) {
   const k = S.orderKat.find(x => String(x.Material).toLowerCase() === nm);
   const sat = l.querySelector('.ol-sat'), hg = l.querySelector('.ol-hg'), info = l.querySelector('.ol-info');
   if (k) {
-    l.dataset.kid = k.ID; sat.value = k.Satuan; hg.value = k.Harga; sat.readOnly = hg.readOnly = true;
-    info.innerHTML = '<span class="pill pill-ok">Dari katalog</span>';
+    const ada = Number(k.Harga) > 0, ganti = l.dataset.kid && l.dataset.kid !== k.ID;
+    l.dataset.kid = k.ID; sat.value = k.Satuan; sat.readOnly = true; hg.readOnly = ada;
+    if (ada) hg.value = k.Harga; else if (ganti) hg.value = '';
+    info.innerHTML = '<span class="pill pill-ok">Dari katalog</span>' + (ada ? '' : ' Harga belum ada di katalog \u2014 isi sendiri.');
   } else {
     if (l.dataset.kid) { sat.value = ''; hg.value = ''; }
     delete l.dataset.kid; sat.readOnly = hg.readOnly = false;
@@ -2645,14 +2781,14 @@ function ordEst() {
 }
 function submitOrder(btn) {
   return act(btn, async () => {
-    const bag = $('#ordBag').value, tuj = $('#ordTuj').value.trim();
-    if (!tuj) { $('#ordTuj').focus(); throw new Error('Isi alokasi / sub-bagian tujuan.'); }
+    const bag = $('#ordBag').value, sb = ordSub(), pg = $('#ordProg').value.trim(), tuj = sb + (pg ? ' \u00B7 ' + pg : '');
+    if (!sb) { ($('#ordSub').value === ORD_LAIN ? $('#ordTuj') : $('#ordSub')).focus(); throw new Error('Pilih sub-bagian tujuan.'); }
     const items = [];
     $$('.ord-line').forEach((l, i) => {
       const nm = l.querySelector('.ol-nm').value.trim(), q = Number(l.querySelector('.ol-qty').value);
       if (!nm) throw new Error('Isi nama barang pada baris ' + (i + 1) + '.');
       if (!(q > 0)) throw new Error('Isi jumlah > 0 pada baris ' + (i + 1) + '.');
-      if (l.dataset.kid) items.push({ katalogId: l.dataset.kid, jumlah: q });
+      if (l.dataset.kid) items.push({ katalogId: l.dataset.kid, jumlah: q, harga: Number(l.querySelector('.ol-hg').value) || 0 });
       else {
         const sat = l.querySelector('.ol-sat').value.trim();
         if (!sat) throw new Error('Isi satuan pada baris ' + (i + 1) + '.');

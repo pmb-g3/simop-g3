@@ -1528,3 +1528,32 @@ body.auth-mode .page{background:transparent;border:0;box-shadow:none;border-radi
 @media (max-width:767.98px){.ps-bar{bottom:calc(88px + var(--safe-b,0px))}}
 @media (max-width:767.98px){.ph-acts{grid-template-columns:repeat(2,minmax(0,1fr))}.ph-acts .btn-x{white-space:normal;line-height:1.2;text-align:center}}
 .camv .camv-ib i,.camv .camv-side{transform:rotate(var(--camrot,0deg));transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+
+/* Daftar pilihan (pesanan material) */
+.dd-list{margin-top:.3rem;max-height:210px;overflow:auto;border:1px solid var(--border);border-radius:10px;background:var(--surface);overscroll-behavior:contain}
+.dd-list button{display:block;width:100%;padding:.5rem .7rem;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--text);text-align:left;cursor:pointer}
+.dd-list button:last-child{border-bottom:0}.dd-list button:hover{background:var(--primary-surface)}
+.dd-list b{display:block;font-size:13.5px;font-weight:600}.dd-list small,.dd-more{color:var(--muted);font-size:12px}.dd-more{padding:.4rem .7rem}
+/* Data karyawan per sub-bagian */
+.kg-chips{display:flex;flex-wrap:wrap;gap:.35rem;margin:.25rem 0 1rem}
+.kg-chip{display:inline-flex;gap:.4rem;align-items:center;padding:.3rem .65rem;border:1px solid var(--border);border-radius:99px;background:var(--surface);color:var(--text);font-size:12.5px}
+button.kg-chip{cursor:pointer}button.kg-chip:hover{border-color:var(--primary)}.kg-chip.nol{opacity:.55}
+.kg-bag{margin:1rem 0 .5rem;font-size:14px}
+.kg{border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:.6rem;background:var(--surface)}
+.kg summary{display:flex;align-items:center;gap:.6rem;padding:.6rem .8rem;cursor:pointer;list-style:none;background:var(--surface-2)}
+.kg summary::-webkit-details-marker{display:none}
+.kg summary>i{transition:transform .15s}.kg[open] summary>i{transform:rotate(90deg)}
+.kg-t{flex:1;min-width:0}.kg-t b,.kg-t small{display:block}.kg-t small{color:var(--muted);font-size:12px}
+.kg summary .pill,.kg summary .btn-x{flex:none;white-space:nowrap}
+.kg .tbl-wrap{border:0;border-radius:0}.kg thead{display:none}
+.kg:not(:has(tr[data-q]:not([hidden]))){display:none}
+.c-ks{width:1%}
+#tb_karyawan:not(.ks-on) .c-ks,#tb_karyawan:not(.ks-on) .ks-only,.ks-on .tbl-kar .actions{display:none}
+.ks-on tbody tr{cursor:pointer}.ks-on tr.ks-sel td{background:var(--primary-surface)}
+#ksBar[hidden]{display:none}
+@media (max-width:575.98px){.tbl-kar td.c-ks:first-child{width:1%;max-width:none}.tbl-kar td.c-ks+td{width:100%;max-width:1px}.tbl-kar td.c-ks+td b,.tbl-kar td.c-ks+td .sub{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbl-mat .c-nm .sub{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ord-line .grow{min-width:100%!important}.ord-line>div:not(.grow):not(.ol-info){flex:1 1 80px;width:auto!important}}
+@media (max-width:767.98px){.kg-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.kg-chip{flex:none}
+.page-head:has(#ksBtn) .row-f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}}
+@media (max-width:575.98px){#ksBar{grid-template-columns:1fr 1fr}#ksBar button:first-of-type{grid-column:auto}}
