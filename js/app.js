@@ -844,7 +844,7 @@ function bootHtml() {
   const arcs = [1, 2, 3, 4, 5, 6].map(i => `<span class="arc a${i}"></span>`).join('');
   return `<div class="boot" role="status" aria-live="polite" aria-label="Memuat aplikasi"><div class="boot-stage">${arcs}<div class="boot-logo">${logoImg()}</div></div></div>`;
 }
-const NEED_BUILD = 202612071;
+const NEED_BUILD = 202612101;
 function buildCheck(cfg) {
   const n9 = x => Number(String(x || 0).replace(/\D/g, '').padEnd(9, '0').slice(0, 9));
   const b = n9(cfg && cfg.build), old = $('#buildWarn');
@@ -1074,8 +1074,8 @@ function wPiket(d) {
 function wArmada(d) {
   if (!d.armada.length) return emptyMini('Belum ada data armada.');
   return d.armada.map(a => a.Status === 'Ada'
-    ? `<div class="car"><i class="bi bi-truck ci"></i><div class="tx">${E(a.Kendaraan)}<small>Ada di garasi</small></div><span class="pill pill-ok">Ada</span></div>`
-    : `<div class="car out"><i class="bi bi-truck ci"></i><div class="tx">${E(a.Kendaraan)}<small>Dipinjam ${E(a.Pengguna || '\u2013')}${a.Tujuan ? ' \u00B7 ' + E(a.Tujuan) : ''}${a.WaktuKeluar ? ' \u00B7 sejak ' + E(String(a.WaktuKeluar).slice(11, 16)) : ''}</small></div><span class="pill pill-warn">Keluar</span></div>`).join('');
+    ? `<div class="car"><i class="bi bi-truck ci"></i><div class="tx">${E(a.Kendaraan)}<small>Ada di garasi</small></div><button type="button" class="btn-x btn-w btn-sm car-b" onclick="armadaOut('${a.ID}')" title="Catat pemakaian dan kirim WA"><i class="bi bi-box-arrow-right"></i> Pakai</button></div>`
+    : `<div class="car out"><i class="bi bi-truck ci"></i><div class="tx">${E(a.Kendaraan)}<small>Dipinjam ${E(a.Pengguna || '\u2013')}${a.Tujuan ? ' \u00B7 ' + E(a.Tujuan) : ''}${a.WaktuKeluar ? ' \u00B7 sejak ' + E(String(a.WaktuKeluar).slice(11, 16)) : ''}</small></div><span class="pill pill-warn">Keluar</span><button type="button" class="btn-x btn-o btn-sm car-b" onclick="armadaWa('${a.ID}')" title="Kirim pesan pemakaian ke WhatsApp" aria-label="Kirim WA ${E(a.Kendaraan)}"><i class="bi bi-whatsapp"></i></button></div>`).join('');
 }
 const keuDashK = k => ({ bagian: k.bagian, mini: true, items: (k.riwayat || []).map(x => ({ MingguKe: x.no, TglMulai: x.st, Nominal: x.n, Material: x.m, Alat: x.a, Ongker: x.o })) });
 function wKeu(d) {
@@ -1589,15 +1589,65 @@ crud({
   list: 'armada.list', save: 'armada.save', del: 'armada.delete',
   prep: async () => ({ pil: await api('pilihan.list') }),
   cols: [{ l: 'Kendaraan', f: r => `<b>${E(r.Kendaraan)}</b>` }, { l: 'Status', f: r => badge(r.Status) }, { l: 'Pengguna / keperluan', f: r => (r.Status === 'Ada' ? '<span class="muted">Siaga di garasi</span>' : `${E(r.Pengguna || '\u2013')}<span class="sub">${E([r.Keperluan, r.Tujuan].filter(Boolean).join(' \u00B7 '))}</span>`) }, { l: 'Keluar', f: r => fdt(r.WaktuKeluar) }, { l: 'Kembali', f: r => fdt(r.WaktuKembali) }],
-  rowActions: r => (r.Status === 'Ada' ? `<button class="btn-x btn-w btn-sm" onclick="armadaOut('${r.ID}')"><i class="bi bi-box-arrow-right"></i> Keluar</button>` : `<button class="btn-x btn-g btn-sm" onclick="armadaBack('${r.ID}')"><i class="bi bi-box-arrow-in-left"></i> Kembali</button>`),
+  rowActions: r => (r.Status === 'Ada' ? `<button class="btn-x btn-w btn-sm" onclick="armadaOut('${r.ID}')"><i class="bi bi-box-arrow-right"></i> Keluar</button>` : `<button class="btn-x btn-g btn-sm" onclick="armadaBack('${r.ID}')"><i class="bi bi-box-arrow-in-left"></i> Kembali</button><button class="btn-x btn-o btn-sm" onclick="armadaWa('${r.ID}')" title="Kirim ulang pesan pemakaian ke WhatsApp"><i class="bi bi-whatsapp"></i><span class="hide-m">Kirim WA</span></button>`),
   fields: (ctx, row) => {
     const kd = ctx.pil.kendaraan.slice(); if (row && row.Kendaraan && kd.indexOf(row.Kendaraan) < 0) kd.push(row.Kendaraan);
     return [{ k: 'Kendaraan', l: 'Nama kendaraan', t: 'select', req: true, opts: kd }, { k: 'Status', l: 'Status', t: 'select', opts: ['Ada', 'Tidak Ada'] }, { k: 'Pengguna', l: 'Pengguna / driver' }, { k: 'Keperluan', l: 'Keperluan', t: 'select', blank: 'Pilih keperluan\u2026', opts: ctx.pil.keperluan }, { k: 'Tujuan', l: 'Tujuan', full: true, ph: 'Ketik tujuan, mis. Ambil material di Toko KUK' }, { k: 'WaktuKeluar', l: 'Waktu keluar', t: 'datetime-local' }, { k: 'WaktuKembali', l: 'Waktu kembali', t: 'datetime-local' }];
   },
   defaults: () => ({ Status: 'Ada' })
 });
+const armadaCari = id => ((S.armada && S.armada.rows) || []).find(x => x.ID === id) || ((S.dash && S.dash.d && S.dash.d.armada) || []).find(x => x.ID === id) || null;
+const BULAN_P = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+const HARI_WA = ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jum\u2019at', 'Sabtu'];
+function armadaWaText(a) {
+  const wk = String(a.WaktuKeluar || ''), tg = wk.slice(0, 10), jam = wk.slice(11, 16).replace(':', '.');
+  let tgl = '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(tg)) { const p = tg.split('-').map(Number), dt = new Date(p[0], p[1] - 1, p[2]); tgl = HARI_WA[dt.getDay()] + ', ' + p[2] + ' ' + BULAN_P[p[1] - 1] + ' ' + p[0]; }
+  const guna = String(a.Kegunaan || '').split(/[,\n;]+/).map(x => x.trim()).filter(Boolean).map(x => '\u2022 ' + x.charAt(0).toUpperCase() + x.slice(1));
+  const L = ['\u{1F69A} *PEMAKAIAN KENDARAAN*'];
+  if (tgl) L.push('_' + tgl + '_');
+  L.push('', '*Kendaraan:* ' + (a.Kendaraan || '-'), '*Driver:* ' + (a.Pengguna || '-'));
+  if (a.Peminjam) L.push('*Yang meminjamkan:* ' + a.Peminjam);
+  if (a.Keperluan) L.push('*Keperluan:* ' + a.Keperluan);
+  L.push('*Tujuan:* ' + (a.Tujuan || '-'));
+  if (guna.length) L.push('', '*Kegunaan:*', ...guna);
+  L.push('', '\u{1F550} *Berangkat:* ' + (jam ? jam + ' WIB' : '-'), '\u{1F3C1} *Selesai:* _belum kembali_');
+  return L.join('\n');
+}
+function waBuka(text, sesudah) {
+  const url = 'https://wa.me/?text=' + encodeURIComponent(text);
+  let w = null;
+  try { w = window.open(url, '_blank'); } catch (e) { w = null; }
+  if (w) { try { w.opener = null; } catch (e) { } closeModal(); if (sesudah) sesudah(); return; }
+  openModal({
+    title: 'Kirim ke WhatsApp',
+    body: `<p class="muted" style="margin:0 0 .6rem">Pesan sudah siap. Ketuk <b>Buka WhatsApp</b>, lalu pilih grup atau orang tujuan.</p><pre class="wa-pre">${E(text)}</pre>`,
+    footer: `<button class="btn-x btn-o" data-bs-dismiss="modal">Tutup</button><a class="btn-x btn-g" href="${E(url)}" target="_blank" rel="noopener" onclick="setTimeout(closeModal, 300)"><i class="bi bi-whatsapp"></i> Buka WhatsApp</a>`
+  });
+  if (sesudah) sesudah();
+}
+function armadaWa(id) { const a = armadaCari(id); if (!a) return toast('Data armada belum dimuat. Muat ulang halaman.', 'err'); waBuka(armadaWaText(a)); }
 function armadaOut(id) {
-  openForm({ title: 'Tandai armada keluar', submit: 'Tandai keluar', fields: [{ k: 'pengguna', l: 'Pengguna / driver', req: true, full: true }, { k: 'keperluan', l: 'Keperluan', t: 'select', req: true, full: true, blank: 'Pilih keperluan\u2026', opts: ((S.armada && S.armada.ctx.pil) || { keperluan: ['Bagian', 'Sektor', 'Pribadi'] }).keperluan }, { k: 'tujuan', l: 'Tujuan', req: true, full: true, ph: 'Ketik tujuan, mis. Ambil material di Toko KUK' }], save: async d => { d.id = id; d.aksi = 'keluar'; const r = await apiM('armada.toggle', d); toast(r.message, 'ok'); closeModal(); navigateTo('armada'); } });
+  const a = armadaCari(id), now = new Date(), jam = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  openForm({
+    title: 'Pemakaian kendaraan' + (a ? ' \u00b7 ' + a.Kendaraan : ''), submit: 'Simpan & kirim WA',
+    fields: [
+      { k: 'pengguna', l: 'Nama driver', req: true, ml: 80, ph: 'Mis. Ust. Arsyad' },
+      { k: 'peminjam', l: 'Yang meminjamkan', req: true, ml: 80 },
+      { k: 'keperluan', l: 'Keperluan', t: 'select', req: true, blank: 'Pilih keperluan\u2026', opts: ((S.armada && S.armada.ctx && S.armada.ctx.pil) || { keperluan: ['Bagian', 'Sektor', 'Pribadi'] }).keperluan },
+      { k: 'jam', l: 'Waktu berangkat', t: 'time', req: true },
+      { k: 'tujuan', l: 'Tujuan', req: true, full: true, ml: 200, ph: 'Mis. Lapangan BAAK' },
+      { k: 'kegunaan', l: 'Kegunaan', t: 'textarea', full: true, ml: 500, ph: 'Mis. Ngambil usuk, angkat skafolding, angkat speaker', help: 'Pisahkan dengan koma. Tiap bagian jadi satu butir di pesan WA.' }
+    ],
+    values: { peminjam: AppState.user ? AppState.user.nama : '', jam: jam },
+    save: async d => {
+      d.id = id; d.aksi = 'keluar';
+      const r = await apiM('armada.toggle', d);
+      toast(r.message, 'ok');
+      const pg = AppState.page;
+      waBuka(armadaWaText(r.data || Object.assign({}, a, { Pengguna: d.pengguna, Peminjam: d.peminjam, Keperluan: d.keperluan, Tujuan: d.tujuan, Kegunaan: d.kegunaan })), () => navigateTo(pg));
+    }
+  });
 }
 async function armadaBack(id) { await act(null, async () => { const r = await apiM('armada.toggle', { id: id, aksi: 'kembali' }); toast(r.message, 'ok'); navigateTo('armada'); }); }
 PAGES.keuangan = async function () {
